@@ -11,8 +11,8 @@ services:
       - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./types.sql:/docker-entrypoint-initdb.d/010-types.sql:ro
-      - ./schema.sql:/docker-entrypoint-initdb.d/020-schema.sql:ro
+      - ../Database/types.sql:/docker-entrypoint-initdb.d/010-types.sql:ro
+      - ../Database/schema.sql:/docker-entrypoint-initdb.d/020-schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ticket_dev -d sell_ticket"]
       interval: 5s

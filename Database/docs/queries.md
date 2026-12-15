@@ -1,18 +1,18 @@
 # PostgreSQL local qua terminal
 
 Các lệnh `docker compose` bên dưới chạy tại thư mục gốc `sell-ticket/` có
-`Database/compose.yaml`. Các lệnh trong khối `sql` và lệnh bắt đầu bằng `\` chạy
+`infra/compose.yaml`. Các lệnh trong khối `sql` và lệnh bắt đầu bằng `\` chạy
 bên trong psql, trừ phần minh họa chạy trực tiếp hoặc từ file.
 
 ## Khởi động và mở psql
 
-Nếu chưa chạy cả hệ thống, xem [startup lần đầu](getting-started.md). Nếu chỉ
+Nếu chưa chạy cả hệ thống, xem [startup lần đầu](../../infra/README.md). Nếu chỉ
 cần database:
 
 ```bash
-docker compose -f Database/compose.yaml up -d postgres
-docker compose -f Database/compose.yaml ps
-docker compose -f Database/compose.yaml exec postgres psql -U ticket_dev -d sell_ticket
+docker compose -f infra/compose.yaml up -d postgres
+docker compose -f infra/compose.yaml ps
+docker compose -f infra/compose.yaml exec postgres psql -U ticket_dev -d sell_ticket
 ```
 
 Thấy prompt `sell_ticket=#` là đã vào PostgreSQL. Không gõ câu SQL thẳng vào
@@ -26,7 +26,7 @@ LIMIT 20;
 ```
 
 DB mới chưa có dữ liệu mẫu nên kết quả `(0 rows)` là bình thường. Có thể tạo user
-qua [API register](api/auth.md) rồi query lại. Không tự INSERT mật khẩu plaintext
+qua [API register](../../Backend/docs/api/auth.md) rồi query lại. Không tự INSERT mật khẩu plaintext
 vào `users.password`: endpoint đăng ký có bước hash mật khẩu.
 
 ## Lệnh psql thường dùng
@@ -130,7 +130,7 @@ LIMIT 20 OFFSET 20;
 Không cần vào phiên psql tương tác; kết quả in ra rồi lệnh kết thúc:
 
 ```bash
-docker compose -f Database/compose.yaml exec postgres \
+docker compose -f infra/compose.yaml exec postgres \
   psql -v ON_ERROR_STOP=1 -U ticket_dev -d sell_ticket \
   -c "SELECT id, email, role FROM public.users ORDER BY created_at DESC LIMIT 20;"
 ```
@@ -145,7 +145,7 @@ SELECT id, email, role FROM public.users ORDER BY created_at DESC LIMIT 10;
 Sau đó chạy từ terminal máy:
 
 ```bash
-docker compose -f Database/compose.yaml exec -T postgres \
+docker compose -f infra/compose.yaml exec -T postgres \
   psql -v ON_ERROR_STOP=1 -U ticket_dev -d sell_ticket < queries.sql
 ```
 
@@ -177,14 +177,14 @@ Mỗi thành viên có dữ liệu local riêng trong named volume
 dữ liệu đã nhập. `down` giữ DB, `up -d` chạy lại với dữ liệu cũ.
 
 ```bash
-docker compose -f Database/compose.yaml down
-docker compose -f Database/compose.yaml up -d
+docker compose -f infra/compose.yaml down
+docker compose -f infra/compose.yaml up -d
 ```
 
 Khi tạo volume mới, PostgreSQL chạy `Database/types.sql` trước, rồi
 `Database/schema.sql`, tạo 4 enum và 10 bảng. Build/restart container hoặc sửa SQL
 không tự cập nhật DB đã tồn tại. Với DB cũ nhưng còn trống, xem
-[cách áp dụng schema một lần](../Database/README.md#schema-ứng-dụng). Với DB có dữ
+[cách áp dụng schema một lần](../README.md#schema-ứng-dụng). Với DB có dữ
 liệu, cần migration phù hợp; không reset chỉ để áp dụng thay đổi schema.
 
 Các biến `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` cũng chỉ có tác dụng
@@ -196,8 +196,8 @@ Chỉ làm khi chủ đích muốn **xóa toàn bộ dữ liệu DB local**. L�
 volume gắn với Compose, gồm volume dependencies; lần `up` sau sẽ tạo lại chúng.
 
 ```bash
-docker compose -f Database/compose.yaml down -v
-docker compose -f Database/compose.yaml up -d --build
+docker compose -f infra/compose.yaml down -v
+docker compose -f infra/compose.yaml up -d --build
 ```
 
 Không cần reset DB cho việc sửa source hoặc cài lại dependencies backend.

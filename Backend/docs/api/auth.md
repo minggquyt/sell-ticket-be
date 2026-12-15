@@ -120,8 +120,8 @@ Nếu test trong backend Docker, hostname DB là `postgres`. Sau khi thêm depen
 build lại để cập nhật image và volume dependencies:
 
 ```bash
-docker compose -f Database/compose.yaml up -d --build --renew-anon-volumes backend
-docker compose -f Database/compose.yaml exec backend npm test
+docker compose -f infra/compose.yaml up -d --build --renew-anon-volumes backend
+docker compose -f infra/compose.yaml exec backend npm test
 ```
 
 Các lệnh Docker trên chạy từ thư mục gốc `sell-ticket/`.
