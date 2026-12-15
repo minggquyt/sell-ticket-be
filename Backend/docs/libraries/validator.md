@@ -1,0 +1,32 @@
+# validator
+
+Thư viện kiểm tra định dạng chuỗi. Hiện dự án chỉ dùng isEmail trong DTO đăng ký;
+password, phone và fullName được kiểm tra bằng JavaScript/regex trong DTO.
+
+## Dùng ở đâu và cấu hình
+
+[auth.dto.js](../../src/dto/auth.dto.js) import riêng hàm:
+
+```javascript
+const isEmail = require('validator/lib/isEmail');
+```
+
+DTO kiểm tra type trước, trim/chuyển email thành chữ thường rồi gọi isEmail.
+Không dùng normalizeEmail để thay alias/dấu chấm theo nhà cung cấp email.
+
+isEmail chỉ kiểm tra định dạng, không kiểm tra hộp thư có tồn tại hoặc người dùng
+sở hữu nó. Kiểm tra trùng thuộc service/repository; xác minh OTP chưa triển khai.
+
+## Thử và thay đổi
+
+Từ Backend/ trên máy có Node và dependencies:
+
+```bash
+node -e "const isEmail = require('validator/lib/isEmail'); console.log(isEmail('user@example.com')); console.log(isEmail('invalid'));"
+```
+
+Kết quả mong đợi là true, false. Đổi validation tại validateRegister trong DTO,
+cập nhật test DTO/HTTP và [contract register](../api/auth.md). Không đưa validation
+format vào repository hoặc áp dụng chuẩn hóa email lên password.
+
+Tài liệu chính thức: [validator.js](https://github.com/validatorjs/validator.js).

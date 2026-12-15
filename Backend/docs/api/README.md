@@ -1,7 +1,7 @@
 # API local
 
 Base URL: `http://127.0.0.1:3000`. Chạy Docker theo
-[hướng dẫn startup](../getting-started.md) trước khi thử API.
+[hướng dẫn startup](../../../infra/README.md) trước khi thử API.
 
 ## Endpoint đã triển khai
 

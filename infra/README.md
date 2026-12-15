@@ -14,44 +14,39 @@ git clone https://github.com/minggquyt/sell-ticket-be.git sell-ticket
 cd sell-ticket
 ```
 
-Đã clone rồi thì mở terminal tại thư mục có `Backend/`, `Database/` và `docs/`;
+Đã clone rồi thì mở terminal tại thư mục có `Backend/`, `Database/` và `infra/`;
 không clone thêm lần nữa. Các lệnh Docker trong tài liệu đều chạy tại thư mục gốc
-này, không chạy từ `Backend/` hoặc `docs/`.
+này, không chạy từ `Backend/` hoặc `infra/`.
 
 ## 1. Cấu trúc dự án
 
 ```text
 sell-ticket/
 ├── Backend/
-│   ├── src/                 # Source code Node.js / Express
-│   ├── Dockerfile           # Hai stage: development và production
-│   ├── .dockerignore        # Loại .env, node_modules… khỏi build context
-│   ├── .env.example         # Cấu hình mẫu khi chạy Node trực tiếp
-│   ├── package.json
-│   └── package-lock.json
+│   ├── src/
+│   ├── Dockerfile
+│   └── docs/
+│       ├── api/
+│       └── libraries/
 ├── Database/
-│   ├── compose.yaml         # Khởi chạy PostgreSQL + backend local
-│   ├── types.sql            # Bốn enum nghiệp vụ
-│   ├── schema.sql           # Tạo 10 bảng, khóa ngoại và sequence
-│   └── README.md            # Chi tiết DB và hướng dẫn Heroku
-├── docs/
-│   ├── getting-started.md   # Clone, startup, Docker, troubleshooting
-│   ├── database.md          # psql và truy vấn SQL local
-│   └── api/                # Tài liệu các nhóm API
-│       ├── README.md
-│       └── auth.md
+│   ├── types.sql
+│   ├── schema.sql
+│   └── docs/queries.md
+├── infra/
+│   ├── compose.yaml
+│   └── README.md
 └── README.md
 ```
 
 Hiện chưa có thư mục frontend, migration nâng cấp hoặc seed. Khi tạo volume lần
 đầu, PostgreSQL tự chạy `types.sql` rồi `schema.sql` để tạo 10 bảng, chưa có dữ
 liệu mẫu. Backend có `GET /health` và `POST /api/auth/register` để đăng ký trực tiếp,
-chưa dùng email OTP. Xem [tài liệu API đăng ký](api/auth.md).
+chưa dùng email OTP. Xem [tài liệu API đăng ký](../Backend/docs/api/auth.md).
 
 ## 2. Chuẩn bị
 
 - Cài và mở Docker Desktop, dùng Linux containers và Docker Compose v2.
-- Lấy đủ `Backend/` và `Database/`, giữ cấu trúc hai thư mục ngang hàng.
+- Lấy đủ `Backend/`, `Database/` và `infra/`, giữ cấu trúc ba thư mục ngang hàng.
 - Mở terminal tại thư mục `sell-ticket/`. Các lệnh Docker bên dưới chạy từ đây.
 
 Kiểm tra Docker đã sẵn sàng:
@@ -68,9 +63,9 @@ Compose truyền cấu hình local trực tiếp vào container.
 ## 3. Khởi động và kiểm tra lần đầu
 
 ```bash
-docker compose -f Database/compose.yaml up -d --build
-docker compose -f Database/compose.yaml ps
-docker compose -f Database/compose.yaml logs -f backend
+docker compose -f infra/compose.yaml up -d --build
+docker compose -f infra/compose.yaml ps
+docker compose -f infra/compose.yaml logs -f backend
 ```
 
 Lần đầu Docker tải image và cài dependencies nên có thể mất vài phút. Backend đợi
@@ -99,10 +94,10 @@ Endpoint này xác nhận HTTP server phản hồi. DB được kiểm tra lúc 
 
 ```bash
 # Khởi động lại môi trường đã build
-docker compose -f Database/compose.yaml up -d
+docker compose -f infra/compose.yaml up -d
 
 # Theo dõi log và các lần nodemon restart
-docker compose -f Database/compose.yaml logs -f backend
+docker compose -f infra/compose.yaml logs -f backend
 ```
 
 Sửa file trong `Backend/src/` và lưu. Thư mục cha `Backend/` được bind mount vào
@@ -116,7 +111,7 @@ Khi thay đổi `package.json`, cập nhật cả `package-lock.json` rồi buil
 Đổi Dockerfile cũng cần build lại:
 
 ```bash
-docker compose -f Database/compose.yaml up -d --build --renew-anon-volumes backend
+docker compose -f infra/compose.yaml up -d --build --renew-anon-volumes backend
 ```
 
 Dependencies nằm trong volume riêng tại `/app/node_modules`, được khởi tạo từ
@@ -130,7 +125,7 @@ Nếu sửa biến môi trường trong `compose.yaml`, chạy lại `up -d` đ�
 
 ## 5. Truy vấn và quản lý database
 
-Xem [hướng dẫn PostgreSQL qua terminal](database.md): mở psql, xem bảng/cột,
+Xem [hướng dẫn PostgreSQL qua terminal](../Database/docs/queries.md): mở psql, xem bảng/cột,
 SELECT, lọc, JOIN, phân trang, chạy SQL một lần hoặc từ file, và vòng đời dữ liệu.
 Mỗi thành viên có DB riêng trên máy; schema được Docker khởi tạo khi volume mới.
 
@@ -138,11 +133,11 @@ Mỗi thành viên có DB riêng trên máy; schema được Docker khởi tạo
 
 ```bash
 # Dừng và xóa container/network, giữ dữ liệu DB
-docker compose -f Database/compose.yaml down
+docker compose -f infra/compose.yaml down
 ```
 
 Dùng `up -d` để chạy lại. Không dùng `down -v` khi cần giữ dữ liệu;
-xem [phần reset DB](database.md#reset-db-local) nếu chủ đích muốn tạo lại DB.
+xem [phần reset DB](../Database/docs/queries.md#reset-db-local) nếu chủ đích muốn tạo lại DB.
 
 Trong `compose.yaml`, `services.postgres` dùng image PostgreSQL 17 và volume dữ
 liệu; `services.backend` build từ `Backend/Dockerfile`. `depends_on` đợi health
@@ -171,7 +166,7 @@ Cách test image production riêng mà không sửa cấu hình dev nằm ở m�
 | Backend không khởi động | Xem `logs backend` và `logs postgres`; server cần kết nối DB thành công trước khi mở cổng. |
 | DB báo lỗi SSL khi chạy Node trực tiếp | Đặt `DATABASE_SSL=false` cho PostgreSQL local. |
 | Sửa source nhưng không restart | Kiểm tra đang sửa trong `Backend/src/` và đã build lại sau khi cập nhật cấu hình Docker dev. |
-| `Cannot find module '/app/src/server.js'` dù file có trên máy | Nếu container còn dùng mount `src/` cũ, chạy `docker compose -f Database/compose.yaml up -d --build --force-recreate --renew-anon-volumes backend` để áp dụng mount thư mục cha. |
+| `Cannot find module '/app/src/server.js'` dù file có trên máy | Nếu container còn dùng mount `src/` cũ, chạy `docker compose -f infra/compose.yaml up -d --build --force-recreate --renew-anon-volumes backend` để áp dụng mount thư mục cha. |
 | Module mới không được tìm thấy | Cập nhật lockfile và build lại backend. |
 | `/` trả về 404 | Hiện endpoint kiểm tra là `/health`. |
 | `localhost` trả kết quả từ ứng dụng khác | Dùng `127.0.0.1`; Compose hiện publish cổng trên IPv4 loopback. |
@@ -179,7 +174,7 @@ Cách test image production riêng mà không sửa cấu hình dev nằm ở m�
 Ví dụ đổi cổng trên macOS/Linux:
 
 ```bash
-API_PORT=3001 DB_PORT=5433 docker compose -f Database/compose.yaml up -d
+API_PORT=3001 DB_PORT=5433 docker compose -f infra/compose.yaml up -d
 ```
 
 Khi đó gọi API tại `http://127.0.0.1:3001/health`, công cụ DB trên máy kết nối cổng
@@ -192,8 +187,8 @@ Cách này cần Node.js và npm trên máy; nên dùng Node.js 24 để khớp 
 Dừng backend Docker trước để tránh trùng cổng:
 
 ```bash
-docker compose -f Database/compose.yaml stop backend
-docker compose -f Database/compose.yaml up -d postgres
+docker compose -f infra/compose.yaml stop backend
+docker compose -f infra/compose.yaml up -d postgres
 cd Backend
 ```
 
@@ -224,7 +219,7 @@ Dev dùng stage `development` và nodemon. Build mặc định chọn stage cu�
 Chạy từ `sell-ticket/` với DB Compose đang hoạt động:
 
 ```bash
-docker compose -f Database/compose.yaml up -d postgres
+docker compose -f infra/compose.yaml up -d postgres
 docker build -t sell-ticket-backend:local ./Backend
 docker run --rm --name sell-ticket-backend-production \
   --network sell-ticket-local_default \
@@ -272,9 +267,58 @@ Compose này dành cho local. Khi deploy Heroku, sử dụng image production c�
 backend và PostgreSQL cloud qua `DATABASE_URL`. Server đã đọc biến `PORT` và
 lắng nghe trên `0.0.0.0`. Không dùng Docker volume local làm DB trên dyno.
 
-Xem [hướng dẫn deploy trong ../Database/README.md](../Database/README.md#deploy-backend-lên-heroku-sau-này)
+Xem [hướng dẫn deploy bên dưới](#deploy-backend-lên-heroku-sau-này)
 và [tài liệu Heroku Container Registry](https://devcenter.heroku.com/articles/container-registry-and-runtime).
 
 Backend có bộ test DTO, service và HTTP, chạy bằng `npm test` từ `Backend/` hoặc
-`docker compose -f Database/compose.yaml exec backend npm test` từ root. Test tích hợp
-PostgreSQL cần `TEST_DATABASE_URL` trỏ tới DB riêng; xem [hướng dẫn test auth](api/auth.md#kiến-trúc-và-test).
+`docker compose -f infra/compose.yaml exec backend npm test` từ root. Test tích hợp
+PostgreSQL cần `TEST_DATABASE_URL` trỏ tới DB riêng; xem [hướng dẫn test auth](../Backend/docs/api/auth.md#kiến-trúc-và-test).
+
+## Deploy backend lên Heroku sau này
+
+Heroku chạy image backend, kết nối tới PostgreSQL cloud qua `DATABASE_URL`.
+Compose này dành cho local. Không đưa PostgreSQL local hoặc Docker volume lên dyno.
+Server đọc `PORT` do Heroku cấp và lắng nghe trên `0.0.0.0`.
+Stage cuối cùng của Dockerfile là `production`: mặc định `docker build` tạo image
+chỉ cài dependencies production và chạy `node src/server.js`, không chạy nodemon.
+
+Chuẩn bị Heroku CLI, một app có tên `YOUR_APP`, và DB cloud trước khi deploy.
+Thiết lập `DATABASE_URL` trong Settings > Config Vars của app; dùng `DATABASE_SSL=true`
+cho cấu hình cloud hiện tại. Nếu dùng Heroku Postgres, add-on cung cấp `DATABASE_URL`.
+Code hiện giữ cách cấu hình SSL cloud cũ (`rejectUnauthorized: false`);
+cần cấu hình CA theo nhà cung cấp nếu muốn xác thực chứng chỉ đầy đủ.
+
+Chạy từ `Backend/` (thay `YOUR_APP` bằng tên app thực tế):
+
+```sh
+heroku login
+heroku container:login
+docker buildx build --platform linux/amd64 --provenance=false --sbom=false --output type=docker --tag registry.heroku.com/YOUR_APP/web .
+docker push registry.heroku.com/YOUR_APP/web
+heroku container:release web --app YOUR_APP
+heroku logs --tail --app YOUR_APP
+```
+
+Image dùng `linux/amd64` để phù hợp Heroku kể cả khi build trên Mac Apple Silicon.
+Không đặt `PORT` cố định trong Heroku Config Vars. Trước khi release, phải cấu hình
+DB vì server kiểm tra kết nối DB trước khi mở cổng HTTP.
+
+Tài liệu: https://devcenter.heroku.com/articles/container-registry-and-runtime
+
+## Chuyển từ đường dẫn Compose cũ
+
+Các phiên bản trước đặt Compose trong `Database/`. Hiện dùng duy nhất
+`infra/compose.yaml`. Khi vừa pull bản thay đổi này, chạy từ root:
+
+```bash
+docker compose -f infra/compose.yaml up -d --build --renew-anon-volumes backend
+```
+
+Tên project vẫn là `sell-ticket-local`; tên network và named volume PostgreSQL
+không đổi nên Docker dùng lại DB hiện có. Không chạy `down -v` để chuyển cấu trúc.
+Các mount init SQL trỏ về `../Database/types.sql` và `../Database/schema.sql`;
+build context/backend bind mount vẫn trỏ về `../Backend`.
+
+Nếu từng tự tạo `Database/.env` để đặt `API_PORT`/`DB_PORT` cho Compose, chuyển
+các giá trị đó sang `infra/.env` hoặc truyền `--env-file Database/.env` rõ ràng.
+Đây là file cấu hình local riêng, không commit vào Git; khác với `Backend/.env`.

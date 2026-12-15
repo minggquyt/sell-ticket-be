@@ -11,8 +11,8 @@ Cài Git, cài và mở Docker Desktop, sau đó:
 ```bash
 git clone https://github.com/minggquyt/sell-ticket-be.git sell-ticket
 cd sell-ticket
-docker compose -f Database/compose.yaml up -d --build
-docker compose -f Database/compose.yaml ps
+docker compose -f infra/compose.yaml up -d --build
+docker compose -f infra/compose.yaml ps
 curl --fail http://127.0.0.1:3000/health
 ```
 
@@ -25,10 +25,11 @@ Lần đầu Docker tạo 10 bảng và 4 enum; chưa có dữ liệu mẫu. S�
 
 | Nhu cầu | Tài liệu |
 | --- | --- |
-| Clone, startup, Docker, đổi cổng, dev/production và xử lý lỗi | [Bắt đầu chạy dự án](docs/getting-started.md) |
-| Mở psql, xem bảng, SELECT/JOIN, chạy file SQL và giữ/reset DB | [Database qua terminal](docs/database.md) |
-| Tra endpoint, request/response và mã lỗi | [Danh sách API](docs/api/README.md) |
-| Đăng ký tài khoản và các test liên quan | [Authentication API](docs/api/auth.md) |
+| Clone, startup, Docker, đổi cổng, dev/production và xử lý lỗi | [Bắt đầu chạy dự án](infra/README.md) |
+| Mở psql, xem bảng, SELECT/JOIN, chạy file SQL và giữ/reset DB | [Database qua terminal](Database/docs/queries.md) |
+| Tra endpoint, request/response và mã lỗi | [Danh sách API](Backend/docs/api/README.md) |
+| Đăng ký tài khoản và các test liên quan | [Authentication API](Backend/docs/api/auth.md) |
+| Thư viện backend, nơi sử dụng và cấu hình | [Libraries](Backend/docs/libraries/README.md) |
 | Schema, enum, khởi tạo DB và hướng dẫn deploy sau này | [Database README](Database/README.md) |
 | Kiến trúc backend, quy định branch/commit/PR | [Quy định .claude](Backend/.claude/CLAUDE.md) |
 
@@ -36,15 +37,21 @@ Lần đầu Docker tạo 10 bảng và 4 enum; chưa có dữ liệu mẫu. S�
 
 ```text
 sell-ticket/
-├── Backend/               # Source, Dockerfile và test Node.js
-├── Database/              # compose.yaml, types.sql, schema.sql
-├── docs/
-│   ├── README.md          # Mục lục tài liệu
-│   ├── getting-started.md
-│   ├── database.md
-│   └── api/
+├── Backend/
+│   ├── src/
+│   ├── Dockerfile
+│   └── docs/
 │       ├── README.md
-│       └── auth.md
+│       ├── api/           # Contract endpoint
+│       └── libraries/     # Một file cho mỗi thư viện
+├── Database/
+│   ├── types.sql
+│   ├── schema.sql
+│   ├── README.md
+│   └── docs/queries.md    # psql và SELECT/JOIN
+├── infra/
+│   ├── compose.yaml       # Chạy backend + PostgreSQL
+│   └── README.md          # Startup, Docker và deploy
 └── README.md
 ```
 
@@ -54,16 +61,16 @@ Chạy tại thư mục gốc:
 
 ```bash
 # Xem log backend (Ctrl+C chỉ thoát xem log)
-docker compose -f Database/compose.yaml logs -f backend
+docker compose -f infra/compose.yaml logs -f backend
 
 # Mở psql để viết SQL; gõ \q để thoát
-docker compose -f Database/compose.yaml exec postgres psql -U ticket_dev -d sell_ticket
+docker compose -f infra/compose.yaml exec postgres psql -U ticket_dev -d sell_ticket
 
 # Chạy test backend
-docker compose -f Database/compose.yaml exec backend npm test
+docker compose -f infra/compose.yaml exec backend npm test
 
 # Dừng container, giữ dữ liệu DB
-docker compose -f Database/compose.yaml down
+docker compose -f infra/compose.yaml down
 ```
 
 Làm việc trên branch riêng, push branch và mở PR để review/merge vào `main`.
