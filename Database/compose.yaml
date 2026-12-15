@@ -1,0 +1,51 @@
+name: sell-ticket-local
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ticket_dev
+      POSTGRES_PASSWORD: ticket_local
+      POSTGRES_DB: sell_ticket
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./types.sql:/docker-entrypoint-initdb.d/010-types.sql:ro
+      - ./schema.sql:/docker-entrypoint-initdb.d/020-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ticket_dev -d sell_ticket"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  backend:
+    build:
+      context: ../Backend
+      dockerfile: Dockerfile
+      target: development
+    volumes:
+      # Mount the parent so replacing src during checkout does not orphan the mount.
+      - type: bind
+        source: ../Backend
+        target: /app
+        read_only: true
+        bind:
+          create_host_path: false
+      # Keep Linux dependencies from the image instead of host node_modules.
+      - type: volume
+        target: /app/node_modules
+    environment:
+      NODE_ENV: development
+      PORT: "3000"
+      DATABASE_URL: postgresql://ticket_dev:ticket_local@postgres:5432/sell_ticket
+      DATABASE_SSL: "false"
+    ports:
+      - "127.0.0.1:${API_PORT:-3000}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

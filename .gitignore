@@ -1,30 +1,22 @@
 # Dependencies
 node_modules/
-package-lock.json
-yarn.lock
 
-# Environment variables
+# Local environment files; keep templates
 .env
-.env.local
+.env.*
+!.env.example
 
-# Logs
-logs/
+# Logs and generated output
 *.log
-npm-debug.log*
+logs/
+dist/
+build/
+coverage/
 
-# IDE
+# Editor and OS files
 .vscode/
 .idea/
 *.swp
 *.swo
-
-# OS
 .DS_Store
 Thumbs.db
-
-# Build
-dist/
-build/
-
-# Testing
-coverage/
