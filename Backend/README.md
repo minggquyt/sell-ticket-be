@@ -7,8 +7,8 @@
 
 `POST /api/auth/register` tạo ngay user role `CUSTOMER`, hash mật khẩu bằng scrypt,
 chưa gửi email/OTP. Validation và response nằm trong
-[tài liệu API đăng ký](docs/api/auth.md). Chạy `npm test` để kiểm tra DTO, service và HTTP;
-test tích hợp PostgreSQL dùng `TEST_DATABASE_URL` và `npm run test:integration`.
+[tài liệu API đăng ký](docs/api/auth.md). Test HTTP thật và bảng kết quả nằm trong
+[hướng dẫn test register](tests/README.md); chạy bằng run.sh hoặc run.cmd.
 
 ## Docker
 

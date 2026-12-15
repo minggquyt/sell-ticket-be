@@ -38,8 +38,11 @@ Với Docker, chạy từ root `sell-ticket/` sau khi dependencies hoặc Docker
 ```bash
 docker compose -f infra/compose.yaml up -d --build --renew-anon-volumes backend
 docker compose -f infra/compose.yaml exec backend npm ls --depth=0
-docker compose -f infra/compose.yaml exec backend npm test
+bash Backend/tests/authen/register/run.sh
 ```
+
+Test API chạy trên máy với Node.js 24+ và Docker Desktop; script tự chuẩn bị DB
+test riêng và ghi result.md.
 
 Volume node_modules được khởi tạo từ image mới; không reset named volume DB.
 Production dùng `npm ci --omit=dev`, nên code runtime không được phụ thuộc nodemon.

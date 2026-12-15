@@ -270,9 +270,10 @@ lắng nghe trên `0.0.0.0`. Không dùng Docker volume local làm DB trên dyno
 Xem [hướng dẫn deploy bên dưới](#deploy-backend-lên-heroku-sau-này)
 và [tài liệu Heroku Container Registry](https://devcenter.heroku.com/articles/container-registry-and-runtime).
 
-Backend có bộ test DTO, service và HTTP, chạy bằng `npm test` từ `Backend/` hoặc
-`docker compose -f infra/compose.yaml exec backend npm test` từ root. Test tích hợp
-PostgreSQL cần `TEST_DATABASE_URL` trỏ tới DB riêng; xem [hướng dẫn test auth](../Backend/docs/api/auth.md#kiến-trúc-và-test).
+Bộ test REST API chạy bằng `bash Backend/tests/authen/register/run.sh` từ root
+trên macOS/Linux, hoặc `Backend\tests\authen\register\run.cmd` trên Windows.
+Cần Node.js 24+ trên máy; suite tự tạo DB test riêng và ghi bảng kết quả. Xem
+[hướng dẫn test](../Backend/tests/README.md).
 
 ## Deploy backend lên Heroku sau này
 
