@@ -2,16 +2,16 @@
 
 **27/27 PASS** · 0 FAIL · 0 NOT RUN.
 
-- Thời điểm: 2026-12-15 23:27:49 (Asia/Ho_Chi_Minh).
+- Thời điểm: 2026-12-15 23:34:28 (Asia/Ho_Chi_Minh).
 - Runtime: v26.14.0; PostgreSQL local qua pg; setup: PASS; cleanup: PASS.
-- Commit nền: bd523ee1e2b4c148aba5cbec6d58cdc2b401ed23; source SHA-256: 5d64d0720b4320b97289e97a0cb5dfd3babda677344805b80948abbd0c02a47b.
+- Commit nền: d6adfa9f336ad26775307628ffbf7d99d83133b6; source SHA-256: 937f1a350327f3e9cc89802580b477f405cc422f24a6b70d043cbb2791a22827.
 - File chạy: [api.test.js](api.test.js). Report được ghi lại sau mỗi lần chạy.
 
 ## Phạm vi và cách tính
 
 Mỗi dòng là một test API độc lập, gửi HTTP thật qua Express → middleware → controller → DTO → service → repository → PostgreSQL. Không mock service/repository/DB. Mỗi case dùng app mới để tách bucket rate limit; riêng case quota gửi nhiều request trên cùng app. Cột actual ghi HTTP quan sát được; PASS yêu cầu toàn bộ assertion của case đều qua, không chỉ đúng status.
 
-Suite tự tạo DB ngẫu nhiên riêng, nạp types.sql/schema.sql và xóa DB đó khi kết thúc. Không reset DB sell_ticket. Case REG-025 bật trust proxy loopback riêng trong test harness để giả lập nhiều IP; cấu hình ứng dụng thật không đổi. Chưa kiểm chứng OTP/email/Postal hoặc API login vì chưa triển khai.
+Suite tự tạo DB ngẫu nhiên riêng, nạp types.sql/schema.sql và xóa DB đó khi kết thúc. Không reset DB sell_ticket. Case REG-025 bật trust proxy loopback riêng trong test harness để giả lập nhiều IP; cấu hình ứng dụng thật không đổi. Phạm vi là register; login có bộ test riêng, chưa kiểm chứng email OTP/Postal.
 
 ## Test cases
 
@@ -62,4 +62,4 @@ Lệnh trên chạy từ root. Cách thủ công từ Backend/ nếu đã có de
 TEST_ADMIN_DATABASE_URL=postgresql://ticket_dev:ticket_local@127.0.0.1:5432/postgres npm run test:api:register
 ```
 
-Tài khoản test admin cần quyền tạo/xóa database. Nếu đổi DB_PORT, sửa port trong URL. Suite này dùng kết nối local không SSL. Không dùng URL DB production. Không khai báo URL thì setup lỗi và các case không được tính PASS. [Mục lục kiểm thử](../../README.md).
+Tài khoản test admin cần quyền tạo/xóa database. Nếu đổi DB_PORT, sửa port trong URL. Suite này dùng kết nối local không SSL. Không dùng URL DB production. Không khai báo URL thì suite tự chuẩn bị PostgreSQL local từ Compose. [Mục lục kiểm thử](../../README.md).

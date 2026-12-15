@@ -1,11 +1,13 @@
 # express-rate-limit
 
-Middleware đếm request để hạn chế spam đăng ký. Hiện chỉ gắn vào
-POST /api/auth/register, không đặt một quota chung cho toàn server.
+Middleware đếm request cho register và login, không đặt một quota chung cho
+toàn server. Register dùng 5 request/15 phút; login dùng 10 request/15 phút theo
+IP/email, các bucket độc lập. Phần cấu hình bên dưới mô tả register.
 
 ## Dùng ở đâu
 
 - [registration-limit.middleware.js](../../src/middlewares/registration-limit.middleware.js): tạo hai limiter.
+- [login-limit.middleware.js](../../src/middlewares/login-limit.middleware.js): limiter riêng cho login.
 - [auth.routes.js](../../src/routes/auth.routes.js): gắn chúng trước controller.
 - [api.test.js](../../tests/authen/register/api.test.js): kiểm tra IP/email và Retry-After.
 

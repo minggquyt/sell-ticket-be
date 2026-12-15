@@ -1,13 +1,14 @@
 # node:crypto
 
 Module built-in của Node.js, không cần npm install. Dự án dùng randomBytes tạo
-salt và scrypt bất đồng bộ để hash password trước khi ghi database.
+salt và scrypt bất đồng bộ để hash password khi register, xác minh khi login.
 
 ## Dùng ở đâu
 
-- [password.util.js](../../src/utils/password.util.js): hashPassword.
+- [password.util.js](../../src/utils/password.util.js): hashPassword và verifyPassword.
 - [auth.service.js](../../src/services/auth.service.js): hash trước khi tạo user.
-- [api.test.js](../../tests/authen/register/api.test.js): gọi register và kiểm tra hash đã lưu thật.
+- [Register test](../../tests/authen/register/api.test.js): kiểm tra hash đã lưu.
+- [Login test](../../tests/authen/login/api.test.js): kiểm tra đăng nhập thật và hash không hợp lệ.
 
 ## Cấu hình hiện tại
 
@@ -37,8 +38,9 @@ Không ghi password/hash vào log hoặc response. Repository nhận passwordHas
 lưu ở users.password; response DTO chỉ chọn field public.
 
 Nếu đổi tham số/format, cần tính cách đọc hash đã lưu khi làm login, cập nhật test
-và kiểm tra chi phí CPU/RAM. Hiện chưa có API login/hàm verify trong runtime,
-chưa có cơ chế tự chuyển hash cũ từ hệ thống khác; test kiểm tra derivation độc lập.
+và kiểm tra chi phí CPU/RAM. verifyPassword hiện chỉ chấp nhận đúng profile trên và dùng timingSafeEqual;
+email thiếu/hash lỗi vẫn chạy derivation giả cùng profile. Chưa có cơ chế tự
+chuyển hash cũ từ hệ thống khác.
 
 Tài liệu chính thức: [Node.js 24 crypto](https://nodejs.org/docs/latest-v24.x/api/crypto.html).
 Thông số register đã đối chiếu với

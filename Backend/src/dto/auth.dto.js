@@ -50,4 +50,25 @@ const toUserResponse = (user) => {
   };
 };
 
-module.exports = { validateRegister, toUserResponse };
+const validateLogin = (body) => {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw createHttpError(400, 'VALIDATION_ERROR', 'Dữ liệu đăng nhập không hợp lệ.');
+  }
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const errors = [];
+  if (!isEmail(email)) errors.push({ field: 'email', message: 'Email không hợp lệ.' });
+  if (typeof body.password !== 'string' || body.password.length === 0
+    || Buffer.byteLength(body.password, 'utf8') > 1024) {
+    errors.push({ field: 'password', message: 'Mật khẩu là bắt buộc và không quá 1024 byte.' });
+  }
+  if (errors.length > 0) {
+    throw createHttpError(400, 'VALIDATION_ERROR', 'Dữ liệu đăng nhập không hợp lệ.', errors);
+  }
+  return { email, password: body.password };
+};
+
+const toLoginResponse = ({ token, user, serverTime }) => {
+  return { token, user: toUserResponse(user), serverTime };
+};
+
+module.exports = { validateRegister, toUserResponse, validateLogin, toLoginResponse };

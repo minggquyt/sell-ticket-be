@@ -3,12 +3,17 @@
 [Mục lục backend](docs/README.md) · [API](docs/api/README.md) ·
 [Thư viện](docs/libraries/README.md)
 
-## Đăng ký tài khoản
+## Authentication
 
 `POST /api/auth/register` tạo ngay user role `CUSTOMER`, hash mật khẩu bằng scrypt,
 chưa gửi email/OTP. Validation và response nằm trong
 [tài liệu API đăng ký](docs/api/auth.md). Test HTTP thật và bảng kết quả nằm trong
-[hướng dẫn test register](tests/README.md); chạy bằng run.sh hoặc run.cmd.
+[hướng dẫn test auth](tests/README.md); chạy bằng run.sh hoặc run.cmd.
+
+`POST /api/auth/login` xác minh password và trả JWT, user public và serverTime.
+Test login: `bash Backend/tests/authen/login/run.sh` từ root hoặc run.cmd trên
+Windows. Docker local có secret JWT development; khi chạy Node trực tiếp cần
+đặt JWT_SECRET riêng theo [tài liệu login](docs/api/auth.md#post-login).
 
 ## Docker
 
