@@ -24,21 +24,15 @@ const successResponse = (res, data = null, message = 'Thành công', statusCode 
  * @param {Object} res - Express response object
  * @param {String} message - Thông báo lỗi
  * @param {Number} statusCode - HTTP status code (default: 400)
- * @param {Object} errors - Chi tiết lỗi validation (optional)
+ * @param {Object} data - Mã lỗi và chi tiết validation (optional)
  */
-const errorResponse = (res, message = 'Có lỗi xảy ra', statusCode = 400, errors = null) => {
-  const response = {
+const errorResponse = (res, message = 'Có lỗi xảy ra', statusCode = 400, data = null) => {
+  return res.status(statusCode).json({
     success: false,
     statusCode,
     message,
-    data: null
-  };
-
-  if (errors) {
-    response.errors = errors;
-  }
-
-  return res.status(statusCode).json(response);
+    data
+  });
 };
 
 /**

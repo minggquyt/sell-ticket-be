@@ -24,7 +24,8 @@ sell-ticket/
 
 Hiện chưa có thư mục frontend, migration nâng cấp hoặc seed. Khi tạo volume lần
 đầu, PostgreSQL tự chạy `types.sql` rồi `schema.sql` để tạo 10 bảng, chưa có dữ
-liệu mẫu. Backend hiện có endpoint `GET /health`.
+liệu mẫu. Backend có `GET /health` và `POST /api/auth/register` để đăng ký trực tiếp,
+chưa dùng email OTP. Xem [tài liệu API đăng ký](Backend/docs/auth.md).
 
 ## 2. Chuẩn bị
 
@@ -67,7 +68,7 @@ curl --fail http://127.0.0.1:3000/health
 Kết quả mong đợi:
 
 ```json
-{"status":"OK","message":"Server is running"}
+{"success":true,"statusCode":200,"message":"Server is running","data":null}
 ```
 
 Endpoint này xác nhận HTTP server phản hồi. DB được kiểm tra lúc khởi động;
@@ -276,5 +277,6 @@ lắng nghe trên `0.0.0.0`. Không dùng Docker volume local làm DB trên dyno
 Xem [hướng dẫn deploy trong Database/README.md](Database/README.md#deploy-backend-lên-heroku-sau-này)
 và [tài liệu Heroku Container Registry](https://devcenter.heroku.com/articles/container-registry-and-runtime).
 
-Hiện `npm test` chưa có bộ kiểm thử; lệnh này chỉ là placeholder và trả lỗi.
-Health check và kết nối DB là các kiểm tra cơ bản, chưa thay thế test API nghiệp vụ.
+Backend có bộ test DTO, service và HTTP, chạy bằng `npm test` từ `Backend/` hoặc
+`docker compose -f Database/compose.yaml exec backend npm test` từ root. Test tích hợp
+PostgreSQL cần `TEST_DATABASE_URL` trỏ tới DB riêng; xem [hướng dẫn test auth](Backend/docs/auth.md#kiến-trúc-và-test).

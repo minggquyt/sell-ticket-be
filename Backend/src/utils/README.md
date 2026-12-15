@@ -8,7 +8,7 @@ Tất cả API response phải theo format:
   success: boolean,      // true = thành công, false = lỗi
   statusCode: number,    // HTTP status code
   message: string,       // Thông báo
-  data: object | null    // Dữ liệu (null nếu lỗi)
+  data: object | null    // Dữ liệu; lỗi có thể chứa code và errors
 }
 ```
 
@@ -95,7 +95,7 @@ const getProfile = async (req, res, next) => {
 | `notFound(res, message)` | 404 | Không tìm thấy |
 | `conflict(res, message)` | 409 | Dữ liệu trùng lặp |
 | `serverError(res, message)` | 500 | Lỗi server |
-| `errorResponse(res, message, statusCode, errors)` | Tùy chỉnh | Response lỗi |
+| `errorResponse(res, message, statusCode, data)` | Tùy chỉnh | Response lỗi; data có thể chứa code và errors |
 
 ## DTO và Response
 
