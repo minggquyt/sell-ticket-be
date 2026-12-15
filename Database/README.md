@@ -1,5 +1,9 @@
 # Docker local: PostgreSQL + Node.js
 
+Mới clone dự án: xem [hướng dẫn startup](../docs/getting-started.md).
+Muốn viết SELECT/JOIN hoặc xem cấu trúc bảng qua terminal: xem
+[hướng dẫn psql và truy vấn DB](../docs/database.md).
+
 ## Schema ứng dụng
 
 Docker tự chạy `types.sql` trước, rồi `schema.sql` khi tạo volume PostgreSQL lần
