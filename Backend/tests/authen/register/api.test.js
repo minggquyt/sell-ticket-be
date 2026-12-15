@@ -295,7 +295,7 @@ after(async () => {
     `- File chạy: [api.test.js](api.test.js). Report được ghi lại sau mỗi lần chạy.\n\n` +
     `## Phạm vi và cách tính\n\n` +
     `Mỗi dòng là một test API độc lập, gửi HTTP thật qua Express → middleware → controller → DTO → service → repository → PostgreSQL. Không mock service/repository/DB. Mỗi case dùng app mới để tách bucket rate limit; riêng case quota gửi nhiều request trên cùng app. Cột actual ghi HTTP quan sát được; PASS yêu cầu toàn bộ assertion của case đều qua, không chỉ đúng status.\n\n` +
-    `Suite tự tạo DB ngẫu nhiên riêng, nạp types.sql/schema.sql và xóa DB đó khi kết thúc. Không reset DB sell_ticket. Case REG-025 bật trust proxy loopback riêng trong test harness để giả lập nhiều IP; cấu hình ứng dụng thật không đổi. Chưa kiểm chứng OTP/email/Postal hoặc API login vì chưa triển khai.\n\n` +
+    `Suite tự tạo DB ngẫu nhiên riêng, nạp types.sql/schema.sql và xóa DB đó khi kết thúc. Không reset DB sell_ticket. Case REG-025 bật trust proxy loopback riêng trong test harness để giả lập nhiều IP; cấu hình ứng dụng thật không đổi. Phạm vi là register; login có bộ test riêng, chưa kiểm chứng email OTP/Postal.\n\n` +
     `## Test cases\n\n| ID | Kịch bản / dữ liệu | Kết quả mong đợi | Kết quả HTTP thực tế | Trạng thái |\n| --- | --- | --- | --- | --- |\n${table}\n\n` +
     `## Chạy lại\n\n` +
     `- macOS/Linux/Git Bash: chạy [run.sh](run.sh).\n` +
@@ -305,7 +305,7 @@ after(async () => {
     '```bash\nbash Backend/tests/authen/register/run.sh\n```\n\n' +
     `Lệnh trên chạy từ root. Cách thủ công từ Backend/ nếu đã có dependencies và DB:\n\n` +
     '```bash\nTEST_ADMIN_DATABASE_URL=postgresql://ticket_dev:ticket_local@127.0.0.1:5432/postgres npm run test:api:register\n```\n\n' +
-    `Tài khoản test admin cần quyền tạo/xóa database. Nếu đổi DB_PORT, sửa port trong URL. Suite này dùng kết nối local không SSL. Không dùng URL DB production. Không khai báo URL thì setup lỗi và các case không được tính PASS. [Mục lục kiểm thử](../../README.md).\n`;
+    `Tài khoản test admin cần quyền tạo/xóa database. Nếu đổi DB_PORT, sửa port trong URL. Suite này dùng kết nối local không SSL. Không dùng URL DB production. Không khai báo URL thì suite tự chuẩn bị PostgreSQL local từ Compose. [Mục lục kiểm thử](../../README.md).\n`;
   await writeFile(path.join(__dirname, 'result.md'), report);
   if (cleanupError) throw cleanupError;
 });

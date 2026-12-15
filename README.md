@@ -2,7 +2,7 @@
 
 Backend bán vé dùng Node.js/Express và PostgreSQL. Docker local chạy cả backend
 với nodemon và database; đăng ký tài khoản hiện tạo user trực tiếp, chưa xác minh
-email OTP. Các API khác sẽ được bổ sung theo tiến độ.
+email OTP. Login đã có JWT; profile và các API khác sẽ được bổ sung theo tiến độ.
 
 ## Chạy nhanh lần đầu
 

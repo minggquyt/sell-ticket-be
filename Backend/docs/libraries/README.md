@@ -7,9 +7,10 @@ xem [package.json](../../package.json); bản chính xác để cài lại xem
 | Thư viện/module | Nhóm | Vai trò |
 | --- | --- | --- |
 | [express](express.md) | Dependency | App HTTP, router và middleware. |
+| [jsonwebtoken](jsonwebtoken.md) | Dependency | Ký JWT cho login. |
 | [pg](pg.md) | Dependency | Pool và query PostgreSQL. |
 | [validator](validator.md) | Dependency | Kiểm tra định dạng email trong DTO. |
-| [express-rate-limit](express-rate-limit.md) | Dependency | Giới hạn đăng ký theo IP/email. |
+| [express-rate-limit](express-rate-limit.md) | Dependency | Giới hạn register/login theo IP/email. |
 | [cors](cors.md) | Dependency | Header CORS cho frontend khác origin. |
 | [dotenv](dotenv.md) | Dependency | Đọc cấu hình .env vào process.env. |
 | [nodemon](nodemon.md) | Dev dependency | Restart server khi sửa source. |

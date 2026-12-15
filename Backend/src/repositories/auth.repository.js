@@ -14,4 +14,12 @@ const createUser = ({ email, passwordHash, fullName, phone, role }) => {
   );
 };
 
-module.exports = { findByEmail, createUser };
+const findForLogin = (email) => {
+  return query(
+    `SELECT id, email, full_name, password, role, phone
+     FROM public.users WHERE lower(email) = $1 LIMIT 1`,
+    [email],
+  );
+};
+
+module.exports = { findByEmail, createUser, findForLogin };

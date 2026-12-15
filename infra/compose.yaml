@@ -41,6 +41,9 @@ services:
       PORT: "3000"
       DATABASE_URL: postgresql://ticket_dev:ticket_local@postgres:5432/sell_ticket
       DATABASE_SSL: "false"
+      # Local development only. Set a random JWT_SECRET for a deployment.
+      JWT_SECRET: ${JWT_SECRET:-sell-ticket-local-development-secret-change-before-deploy}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
     ports:
       - "127.0.0.1:${API_PORT:-3000}:3000"
     depends_on:

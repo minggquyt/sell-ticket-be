@@ -1,5 +1,6 @@
 const authRepository = require('../repositories/auth.repository');
-const { hashPassword } = require('../utils/password.util');
+const { hashPassword, verifyPassword } = require('../utils/password.util');
+const { signAccessToken } = require('../utils/token.util');
 const { createHttpError } = require('../utils/http-error.util');
 
 const emailAlreadyExists = () => {
@@ -29,4 +30,19 @@ const register = async ({ email, password, fullName, phone }) => {
   return result.rows[0];
 };
 
-module.exports = { register };
+const login = async ({ email, password }) => {
+  const result = await authRepository.findForLogin(email);
+  const user = result.rows[0];
+  const matches = await verifyPassword(password, user?.password);
+  if (!user || !matches) {
+    throw createHttpError(400, 'INVALID_CREDENTIALS', 'Email hoặc mật khẩu không đúng.');
+  }
+
+  return {
+    token: signAccessToken(user),
+    user,
+    serverTime: new Date().toISOString(),
+  };
+};
+
+module.exports = { register, login };
