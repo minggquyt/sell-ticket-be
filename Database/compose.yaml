@@ -26,7 +26,16 @@ services:
       dockerfile: Dockerfile
       target: development
     volumes:
-      - ../Backend/src:/app/src:ro
+      # Mount the parent so replacing src during checkout does not orphan the mount.
+      - type: bind
+        source: ../Backend
+        target: /app
+        read_only: true
+        bind:
+          create_host_path: false
+      # Keep Linux dependencies from the image instead of host node_modules.
+      - type: volume
+        target: /app/node_modules
     environment:
       NODE_ENV: development
       PORT: "3000"

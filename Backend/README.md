@@ -15,8 +15,16 @@ docker compose -f Database/compose.yaml up -d --build
 API: http://127.0.0.1:3000/health. Hướng dẫn local và deploy Heroku nằm trong
 `../Database/README.md`.
 
-Compose chọn stage dev và mount `src/` vào container. Sửa code trong `src/` sẽ
-tự restart server; chỉ cần build lại khi đổi dependencies hoặc Dockerfile.
+Compose chọn stage dev và mount thư mục `Backend/` vào `/app` để vẫn thấy `src/`
+khi Git thay thế thư mục này. `/app/node_modules` dùng volume riêng với dependencies
+từ image. Sửa code trong `src/` sẽ tự restart server sau 1 giây ổn định.
+Khi đổi dependencies hoặc Dockerfile, chạy từ thư mục cha:
+
+```sh
+docker compose -f Database/compose.yaml up -d --build --renew-anon-volumes backend
+```
+
+Lệnh này cập nhật dependencies trong container và giữ dữ liệu DB local.
 Lệnh `docker build` mặc định chọn stage production để deploy.
 
 ## Chạy trực tiếp

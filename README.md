@@ -83,20 +83,27 @@ docker compose -f Database/compose.yaml up -d
 docker compose -f Database/compose.yaml logs -f backend
 ```
 
-Sửa file trong `Backend/src/` và lưu. Thư mục này được bind mount vào `/app/src`
-ở chế độ chỉ đọc từ container; nodemon theo dõi thay đổi và tự restart server.
+Sửa file trong `Backend/src/` và lưu. Thư mục cha `Backend/` được bind mount vào
+`/app` ở chế độ chỉ đọc từ container. Nhờ mount thư mục cha, container vẫn thấy
+`src/` mới khi Git checkout thay thế thư mục này. Nodemon theo dõi `src/` và tự restart server.
 Không cần build lại khi sửa source. Nodemon dùng `--legacy-watch` (polling)
-để nhận thay đổi file qua Docker Desktop.
+để nhận thay đổi file qua Docker Desktop, đợi 1 giây sau chuỗi thay đổi để tránh
+restart liên tục trong lúc lưu nhiều file hoặc checkout branch.
 
 Khi thay đổi `package.json`, cập nhật cả `package-lock.json` rồi build lại.
 Đổi Dockerfile cũng cần build lại:
 
 ```bash
-docker compose -f Database/compose.yaml up -d --build backend
+docker compose -f Database/compose.yaml up -d --build --renew-anon-volumes backend
 ```
 
-Dependencies nằm trong image, không lấy từ `Backend/node_modules` trên máy.
-Compose chỉ mount `src/`; file ngoài thư mục này không được đồng bộ tự động.
+Dependencies nằm trong volume riêng tại `/app/node_modules`, được khởi tạo từ
+image, không lấy từ `Backend/node_modules` trên máy. `--renew-anon-volumes` thay
+volume dependencies khi build lại; không xóa named volume dữ liệu PostgreSQL.
+Compose mount cả `Backend/`, còn nodemon chỉ theo dõi `src/`.
+Nếu có `Backend/.env`, dotenv có thể đọc file đó trong dev; biến đã đặt trong
+Compose (như `NODE_ENV`, `DATABASE_URL`, `DATABASE_SSL`) được ưu tiên. Sửa `.env`
+cần restart backend. File `.env` vẫn bị loại khỏi image production.
 Nếu sửa biến môi trường trong `compose.yaml`, chạy lại `up -d` để áp dụng.
 
 ## 5. Kết nối PostgreSQL
@@ -175,6 +182,7 @@ docker compose -f Database/compose.yaml up -d --build
 | Backend không khởi động | Xem `logs backend` và `logs postgres`; server cần kết nối DB thành công trước khi mở cổng. |
 | DB báo lỗi SSL khi chạy Node trực tiếp | Đặt `DATABASE_SSL=false` cho PostgreSQL local. |
 | Sửa source nhưng không restart | Kiểm tra đang sửa trong `Backend/src/` và đã build lại sau khi cập nhật cấu hình Docker dev. |
+| `Cannot find module '/app/src/server.js'` dù file có trên máy | Nếu container còn dùng mount `src/` cũ, chạy `docker compose -f Database/compose.yaml up -d --build --force-recreate --renew-anon-volumes backend` để áp dụng mount thư mục cha. |
 | Module mới không được tìm thấy | Cập nhật lockfile và build lại backend. |
 | `/` trả về 404 | Hiện endpoint kiểm tra là `/health`. |
 | `localhost` trả kết quả từ ứng dụng khác | Dùng `127.0.0.1`; Compose hiện publish cổng trên IPv4 loopback. |

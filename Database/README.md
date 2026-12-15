@@ -49,14 +49,19 @@ PostgreSQL và backend. Backend đợi DB sẵn sàng rồi mới khởi động
 định nghĩa cách đóng gói backend; `compose.yaml` kết nối các dịch vụ ở local.
 
 Compose chọn stage `development`, cài cả devDependencies và chạy `npm run dev`
-bằng nodemon. Thư mục `Backend/src` được bind mount vào `/app/src` trong container:
-sửa file trên máy là nodemon tự restart server, không cần build lại. Chế độ
+bằng nodemon. Thư mục `Backend/` được bind mount read-only vào `/app`: khi Git
+thay thế thư mục `src/`, container vẫn nhận thư mục mới thay vì giữ mount cũ.
+Sửa file trong `Backend/src/` là nodemon tự restart server, không cần build lại. Chế độ
 `--legacy-watch` dùng polling để nhận thay đổi file qua Docker Desktop ổn định hơn.
-Dependencies nằm trong image, không dùng `node_modules` trên máy.
+Nodemon chờ 1 giây sau chuỗi thay đổi trước khi restart. Dependencies nằm trong
+volume riêng `/app/node_modules`, được khởi tạo từ image, không dùng `node_modules`
+trên máy. Bind mount báo lỗi nếu không có thư mục `Backend/`, không tự tạo thư mục trống.
 
 Thông tin DB local: database `sell_ticket`, user `ticket_dev`, password `ticket_local`.
 Các giá trị này chỉ dùng cho môi trường local. Compose truyền biến môi trường
-trực tiếp; không đọc file `Backend/.env` và không đóng gói file đó vào image.
+trực tiếp, không cần tạo `.env` để chạy. Do mount cả thư mục backend ở chế độ dev,
+dotenv có thể đọc `Backend/.env` nếu file tồn tại, nhưng không ghi đè các biến
+Compose đã đặt. File này không được đóng gói vào image production.
 
 Trong Docker, backend dùng hostname `postgres`. Nếu chạy Node trực tiếp trên máy,
 đặt `DATABASE_URL=postgresql://ticket_dev:ticket_local@localhost:5432/sell_ticket`
@@ -67,7 +72,7 @@ và `DATABASE_SSL=false` trong `Backend/.env`.
 docker compose -f Database/compose.yaml logs -f backend
 
 # Chỉ cần build lại khi đổi package.json/package-lock.json hoặc Dockerfile
-docker compose -f Database/compose.yaml up -d --build backend
+docker compose -f Database/compose.yaml up -d --build --renew-anon-volumes backend
 
 # Mở PostgreSQL shell
 docker compose -f Database/compose.yaml exec postgres psql -U ticket_dev -d sell_ticket
@@ -75,6 +80,11 @@ docker compose -f Database/compose.yaml exec postgres psql -U ticket_dev -d sell
 # Dừng, giữ dữ liệu
 docker compose -f Database/compose.yaml down
 ```
+
+`--renew-anon-volumes` cập nhật volume dependencies từ image mới, không reset
+named volume dữ liệu PostgreSQL. Nếu còn container dùng mount `src/` cũ và báo
+`Cannot find module '/app/src/server.js'`, thêm `--force-recreate` vào lệnh build
+backend ở trên để thay container và áp dụng mount mới.
 
 Nếu cổng bị trùng, ví dụ trên macOS/Linux:
 

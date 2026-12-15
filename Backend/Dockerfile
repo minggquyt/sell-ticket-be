@@ -9,7 +9,7 @@ RUN npm ci && npm cache clean --force
 COPY --chown=node:node src ./src
 USER node
 EXPOSE 3000
-CMD ["npm", "run", "dev", "--", "--watch", "src", "--legacy-watch"]
+CMD ["npm", "run", "dev", "--", "--watch", "src", "--legacy-watch", "--delay", "1"]
 
 FROM base AS production
 ENV NODE_ENV=production
