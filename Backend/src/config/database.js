@@ -1,10 +1,10 @@
 const { Pool } = require('pg');
 require('dotenv').config();
 
-// Tạo connection pool với Supabase
+// SSL mặc định cho DB cloud; Compose tắt SSL cho PostgreSQL local.
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: {
+  ssl: process.env.DATABASE_SSL === 'false' ? false : {
     rejectUnauthorized: false
   }
 });
