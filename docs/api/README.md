@@ -1,0 +1,55 @@
+# API local
+
+Base URL: `http://127.0.0.1:3000`. Chạy Docker theo
+[hướng dẫn startup](../getting-started.md) trước khi thử API.
+
+## Endpoint đã triển khai
+
+| Method | Path | Authentication | Chi tiết |
+| --- | --- | --- | --- |
+| `GET` | `/health` | Không | Kiểm tra HTTP server; không truy vấn lại DB ở mỗi request. |
+| `POST` | `/api/auth/register` | Không | [Đăng ký tài khoản](auth.md#post-register), tạo user ngay, chưa xác minh OTP. |
+
+Login, profile, thông tin ngân hàng và verify/resend/cancel OTP chưa được triển
+khai. Chưa tích hợp gửi email qua Gmail hoặc Postal, chưa phát hành JWT.
+
+## Response chung
+
+Mọi API dùng response helper để trả bốn field:
+
+```json
+{
+  "success": true,
+  "statusCode": 200,
+  "message": "Thành công.",
+  "data": null
+}
+```
+
+`statusCode` khớp HTTP status. Thành công có thể trả object trong `data`; lỗi có
+thể trả `data.code` và chi tiết validation trong `data.errors`. Ví dụ:
+
+```json
+{
+  "success": false,
+  "statusCode": 409,
+  "message": "Email này đã được sử dụng.",
+  "data": { "code": "EMAIL_ALREADY_EXISTS" }
+}
+```
+
+## Thử trong Postman
+
+1. Tạo request trong collection của dự án.
+2. Chọn method và URL theo tài liệu endpoint.
+3. Với request JSON, chọn **Body → raw → JSON**; Postman tạo header
+   `Content-Type: application/json`.
+4. Với register, chọn **No Auth** hoặc kế thừa collection đang dùng No Auth.
+5. Điền body mẫu trong [auth.md](auth.md), lưu request và bấm Send khi muốn tạo user.
+
+Register gửi thành công sẽ ghi dữ liệu vào DB local. Gửi lại cùng email nhận
+`409`; quá 5 request/15 phút theo IP hoặc email nhận `429`. Dùng email khác khi
+cần tạo tài khoản test khác; không lặp liên tục khi đang bị rate limit.
+
+Nếu thay `API_PORT`, cập nhật cổng trong URL Postman/curl. Chạy các lệnh curl từ
+terminal của máy; `127.0.0.1` trong một container khác không trỏ về backend.
