@@ -66,8 +66,8 @@ docker compose -f infra/compose.yaml logs -f backend
 # Mở psql để viết SQL; gõ \q để thoát
 docker compose -f infra/compose.yaml exec postgres psql -U ticket_dev -d sell_ticket
 
-# Chạy test backend
-docker compose -f infra/compose.yaml exec backend npm test
+# Chạy test REST API (cần Node.js 24+ trên máy)
+bash Backend/tests/authen/register/run.sh
 
 # Dừng container, giữ dữ liệu DB
 docker compose -f infra/compose.yaml down

@@ -91,37 +91,19 @@ server.js → app.js → auth.routes.js → auth.controller.js
                                       └── auth.service.js → auth.repository.js
 ```
 
-DTO validate/chuẩn hóa input và định dạng output. Service xử lý nghiệp vụ/hash
-password. Repository chỉ query DB và trả kết quả thô. Middleware xử lý giới hạn
-request và lỗi; response dùng helper chung. App được tách khỏi entrypoint để test
-HTTP mà không khởi động cổng 3000 hoặc kết nối DB cloud.
+DTO validate/chuẩn hóa input và chọn output public. Service xử lý nghiệp vụ/hash
+password; repository chỉ query DB. Response đi qua helper chung.
 
-Từ `Backend/`:
+Bộ kiểm chứng gửi HTTP thật qua toàn bộ ứng dụng tới PostgreSQL, không mock.
+[api.test.js](../../tests/authen/register/api.test.js) và
+[result.md](../../tests/authen/register/result.md) nằm cùng thư mục.
 
-```bash
-npm ci
-npm test
-```
-
-`npm test` chạy test DTO, password/service và HTTP với repository/service được mock;
-không cần PostgreSQL hoặc email provider. Test tích hợp cần một DB riêng đã được
-khởi tạo bằng `Database/types.sql` rồi `Database/schema.sql`:
+Từ root trên macOS/Linux:
 
 ```bash
-TEST_DATABASE_URL=postgresql://user:password@127.0.0.1:5432/sell_ticket_test DATABASE_SSL=false npm run test:integration
+bash Backend/tests/authen/register/run.sh
 ```
 
-Chỉ trỏ `TEST_DATABASE_URL` vào database dành cho test. Nếu chưa cấu hình, test
-tích hợp sẽ được skip. Test tạo dữ liệu bằng email UUID riêng và dọn chúng sau khi
-chạy; kiểm tra ghi DB, hash password, cạnh tranh email, dữ liệu cũ viết hoa và
-việc không ghi vào các bảng OTP.
-
-Nếu test trong backend Docker, hostname DB là `postgres`. Sau khi thêm dependencies,
-build lại để cập nhật image và volume dependencies:
-
-```bash
-docker compose -f infra/compose.yaml up -d --build --renew-anon-volumes backend
-docker compose -f infra/compose.yaml exec backend npm test
-```
-
-Các lệnh Docker trên chạy từ thư mục gốc `sell-ticket/`.
+Windows chạy `Backend\tests\authen\register\run.cmd`. Script tự chuẩn bị DB
+local, cài dependencies và cập nhật bảng kết quả. Cần Node.js 24+, npm, Git và
+Docker Desktop đang chạy. Xem [hướng dẫn test](../../tests/README.md).

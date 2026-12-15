@@ -7,7 +7,7 @@ POST /api/auth/register, không đặt một quota chung cho toàn server.
 
 - [registration-limit.middleware.js](../../src/middlewares/registration-limit.middleware.js): tạo hai limiter.
 - [auth.routes.js](../../src/routes/auth.routes.js): gắn chúng trước controller.
-- [auth.http.test.js](../../tests/auth.http.test.js): kiểm tra IP/email và Retry-After.
+- [api.test.js](../../tests/authen/register/api.test.js): kiểm tra IP/email và Retry-After.
 
 ## Cấu hình hiện tại
 

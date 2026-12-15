@@ -5,6 +5,7 @@
 | Endpoint và quy ước response | [API](api/README.md) |
 | Đăng ký trực tiếp chưa OTP | [Authentication](api/auth.md) |
 | Thư viện, file sử dụng và cách chỉnh cấu hình | [Libraries](libraries/README.md) |
+| Test case và kết quả kiểm chứng API | [Kiểm thử backend](../tests/README.md) |
 | Kiến trúc, naming, branch/commit/PR | [Quy định .claude](../.claude/CLAUDE.md) |
 | Cách dùng response helper | [Response utility](../src/utils/README.md) |
 

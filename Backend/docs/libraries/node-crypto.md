@@ -7,8 +7,7 @@ salt và scrypt bất đồng bộ để hash password trước khi ghi database
 
 - [password.util.js](../../src/utils/password.util.js): hashPassword.
 - [auth.service.js](../../src/services/auth.service.js): hash trước khi tạo user.
-- [auth.service.test.js](../../tests/auth.service.test.js): salt và derivation.
-- [auth.integration.js](../../tests/auth.integration.js): kiểm tra hash đã lưu thật.
+- [api.test.js](../../tests/authen/register/api.test.js): gọi register và kiểm tra hash đã lưu thật.
 
 ## Cấu hình hiện tại
 
