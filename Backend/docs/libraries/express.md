@@ -8,6 +8,7 @@ app khỏi entrypoint để có thể test HTTP không cần chạy cổng 3000.
 - [app.js](../../src/app.js): createApp, body parser, route health, mount auth, 404.
 - [server.js](../../src/server.js): kiểm tra DB rồi listen PORT trên 0.0.0.0.
 - [auth.routes.js](../../src/routes/auth.routes.js): ghép endpoint và middleware.
+- [event.routes.js](../../src/routes/event.routes.js): hai endpoint public list/details.
 - [error.middleware.js](../../src/middlewares/error.middleware.js): xử lý lỗi chung.
 
 ## Cấu hình hiện tại

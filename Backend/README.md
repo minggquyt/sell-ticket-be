@@ -15,7 +15,14 @@ Test login: `bash Backend/tests/authen/login/run.sh` từ root hoặc run.cmd tr
 Windows. Docker local có secret JWT development; khi chạy Node trực tiếp cần
 đặt JWT_SECRET riêng theo [tài liệu login](docs/api/auth.md#post-login).
 
-## Docker
+## Events
+
+`GET /api/events` trả danh sách sự kiện với tên category/city. Public endpoint
+`GET /api/events/:eventId/details` trả ghế, hoặc zone khi type=ZONE_BASED.
+Xem [Events API](docs/api/events.md), [test case và kết quả](tests/events/result.md).
+Chạy `bash Backend/tests/events/run.sh` từ root hoặc run.cmd trong folder đó.
+
+## Docker local
 
 Dockerfile có stage `development` chạy nodemon và stage `production` dùng
 `npm ci --omit=dev`, chạy `node src/server.js`. Cả hai chạy với user `node`.

@@ -10,6 +10,8 @@ Base URL: `http://127.0.0.1:3000`. Chạy Docker theo
 | `GET` | `/health` | Không | Kiểm tra HTTP server; không truy vấn lại DB ở mỗi request. |
 | `POST` | `/api/auth/register` | Không | [Đăng ký tài khoản](auth.md#post-register), tạo user ngay, chưa xác minh OTP. |
 | `POST` | `/api/auth/login` | Không | [Đăng nhập](auth.md#post-login), nhận JWT và thông tin user. |
+| `GET` | `/api/events` | Không | [Danh sách sự kiện](events.md#get-apievents). |
+| `GET` | `/api/events/:eventId/details` | Không | [Ghế hoặc zone](events.md#get-apieventseventiddetails). |
 
 Profile, thông tin ngân hàng và verify/resend/cancel OTP chưa được triển khai.
 Chưa tích hợp gửi email; login phát hành JWT, chưa có refresh token hoặc middleware

@@ -29,6 +29,7 @@ Lần đầu Docker tạo 10 bảng và 4 enum; chưa có dữ liệu mẫu. S�
 | Mở psql, xem bảng, SELECT/JOIN, chạy file SQL và giữ/reset DB | [Database qua terminal](Database/docs/queries.md) |
 | Tra endpoint, request/response và mã lỗi | [Danh sách API](Backend/docs/api/README.md) |
 | Đăng ký tài khoản và các test liên quan | [Authentication API](Backend/docs/api/auth.md) |
+| Danh sách sự kiện, ghế và zone | [Events API](Backend/docs/api/events.md) |
 | Thư viện backend, nơi sử dụng và cấu hình | [Libraries](Backend/docs/libraries/README.md) |
 | Schema, enum, khởi tạo DB và hướng dẫn deploy sau này | [Database README](Database/README.md) |
 | Kiến trúc backend, quy định branch/commit/PR | [Quy định .claude](Backend/.claude/CLAUDE.md) |

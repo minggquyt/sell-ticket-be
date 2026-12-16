@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const { createAuthRouter } = require('./routes/auth.routes');
+const { createEventRouter } = require('./routes/event.routes');
 const { errorHandler } = require('./middlewares/error.middleware');
 const { successResponse, errorResponse } = require('./utils/response.util');
 
@@ -12,6 +13,7 @@ const createApp = () => {
 
   app.get('/health', (req, res) => successResponse(res, null, 'Server is running'));
   app.use('/api/auth', createAuthRouter());
+  app.use('/api/events', createEventRouter());
   app.use((req, res) => errorResponse(res, 'Không tìm thấy API.', 404, { code: 'NOT_FOUND' }));
   app.use(errorHandler);
   return app;
