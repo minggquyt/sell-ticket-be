@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken');
 const { createHttpError } = require('./http-error.util');
 
-const signAccessToken = (user) => {
+const getTokenConfig = () => {
   const secret = process.env.JWT_SECRET;
   const rawExpiry = process.env.JWT_EXPIRES_IN || '7d';
   const expiry = /^([1-9]\d*)([smhd])?$/.exec(rawExpiry);
@@ -13,6 +13,11 @@ const signAccessToken = (user) => {
     throw createHttpError(500, 'JWT_CONFIG_ERROR', 'JWT configuration is invalid.');
   }
 
+  return { secret, expiresIn };
+};
+
+const signAccessToken = (user) => {
+  const { secret, expiresIn } = getTokenConfig();
   return jwt.sign({ role: user.role }, secret, {
     algorithm: 'HS256',
     subject: user.id,
@@ -20,4 +25,4 @@ const signAccessToken = (user) => {
   });
 };
 
-module.exports = { signAccessToken };
+module.exports = { signAccessToken, getTokenConfig };

@@ -2,7 +2,7 @@
 
 Backend bán vé dùng Node.js/Express và PostgreSQL. Docker local chạy cả backend
 với nodemon và database; đăng ký tài khoản hiện tạo user trực tiếp, chưa xác minh
-email OTP. Login đã có JWT; profile và các API khác sẽ được bổ sung theo tiến độ.
+email OTP. Login đã có JWT; Admin API đã có quản trị vé, hoàn tiền và sự kiện; profile và các API khác sẽ được bổ sung theo tiến độ.
 
 ## Chạy nhanh lần đầu
 
@@ -76,3 +76,6 @@ docker compose -f infra/compose.yaml down
 
 Làm việc trên branch riêng, push branch và mở PR để review/merge vào `main`.
 Không commit `.env`, `node_modules/` hoặc dữ liệu DB local.
+
+Quản trị backend: [Admin API](Backend/docs/api/admin.md),
+[test cases và kết quả](Backend/tests/admin/result.md).

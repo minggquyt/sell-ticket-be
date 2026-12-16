@@ -36,3 +36,6 @@ Tài liệu chính thức: [validator.js](https://github.com/validatorjs/validat
 [event.dto.js](../../src/dto/event.dto.js) dùng `validator/lib/isUUID` với mode
 `loose`: kiểm tra định dạng UUID 8-4-4-4-12 cho kiểu uuid PostgreSQL, không ép phiên
 bản UUID cụ thể. UUID sai trả 400 trước khi gọi service/repository.
+
+[admin.dto.js](../../src/dto/admin.dto.js) dùng isUUID cho path/FK và isISO8601 strict
+cho start_time có múi giờ; config inventory kiểm tra integer/giá trong DTO trước khi mở transaction.

@@ -43,3 +43,8 @@ thể dùng các client khác nhau. testConnection hiện release client sau ki�
 Xem [psql và SQL](../../../Database/docs/queries.md), tài liệu chính thức về
 [queries](https://node-postgres.com/features/queries) và
 [transactions](https://node-postgres.com/features/transactions).
+
+Admin API dùng [admin.repository.js](../../src/repositories/admin.repository.js) và
+[transaction.util.js](../../src/utils/transaction.util.js) cho transaction tạo/cập nhật event
+và khóa order/user khi xác nhận hoàn tiền. Query luôn dùng tham số; dynamic UPDATE chỉ dùng
+allowlist cột metadata. Transaction rollback khi lỗi, client được release trong finally.

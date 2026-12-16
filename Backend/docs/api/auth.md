@@ -139,8 +139,8 @@ Trust proxy vẫn cần cấu hình theo hạ tầng khi deploy.
 Login hiện hỗ trợ hash scrypt do register của dự án tạo. Hash cũ/không hợp lệ hoặc
 profile khác trả lỗi thông tin đăng nhập; chưa hỗ trợ bcrypt/đổi hash hệ thống cũ.
 So sánh key bằng timingSafeEqual; email không tồn tại vẫn chạy derivation giả cùng
-profile để giảm khác biệt đường xử lý. Chưa có profile, refresh/logout token hoặc
-middleware kiểm tra Bearer token cho endpoint được bảo vệ.
+profile để giảm khác biệt đường xử lý. Chưa có profile hoặc refresh/logout token.
+[Admin API](admin.md) dùng middleware verify Bearer JWT và kiểm tra role hiện tại trong DB.
 
 ### Cấu hình JWT
 

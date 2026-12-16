@@ -60,3 +60,10 @@ npm run dev
 
 Đặt `DATABASE_SSL=false` khi dùng PostgreSQL local. Server dùng biến `PORT`
 (mặc định 3000), phù hợp với cổng động do Heroku cung cấp.
+
+## Admin API
+
+Đã có 7 endpoint quản trị vé, hoàn tiền và sự kiện. Cần Bearer JWT và role ADMIN
+hiện tại trong DB. Xem [contract, quy tắc inventory và ví dụ](docs/api/admin.md).
+Chạy `bash Backend/tests/admin/run.sh` từ root hoặc mở run.cmd trong cùng folder
+trên Windows; [kết quả kiểm thử](tests/admin/result.md).

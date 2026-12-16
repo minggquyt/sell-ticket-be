@@ -4,6 +4,7 @@
 | --- | --- |
 | Endpoint và quy ước response | [API](api/README.md) |
 | Đăng ký trực tiếp chưa OTP | [Authentication](api/auth.md) |
+| Quản trị vé, hoàn tiền và sự kiện | [Admin API](api/admin.md) |
 | Danh sách sự kiện, ghế và zone | [Events API](api/events.md) |
 | Thư viện, file sử dụng và cách chỉnh cấu hình | [Libraries](libraries/README.md) |
 | Test case và kết quả kiểm chứng API | [Kiểm thử backend](../tests/README.md) |
