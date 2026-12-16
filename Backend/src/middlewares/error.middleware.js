@@ -5,6 +5,8 @@ const errorHandler = (error, req, res, next) => {
     return next(error);
   }
 
+  res.set('Cache-Control', 'no-store');
+
   if (error.type === 'entity.parse.failed') {
     return errorResponse(res, 'JSON không hợp lệ.', 400, { code: 'VALIDATION_ERROR' });
   }

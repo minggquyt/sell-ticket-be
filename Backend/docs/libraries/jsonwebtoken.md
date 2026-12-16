@@ -1,6 +1,6 @@
 # jsonwebtoken
 
-Dependency dùng để ký access token cho POST /api/auth/login. Được gọi tại
+Dependency dùng để ký và xác thực access token cho POST /api/auth/login. Được gọi tại
 [token.util.js](../../src/utils/token.util.js), qua [auth.service.js](../../src/services/auth.service.js).
 
 ## Cấu hình hiện tại
@@ -25,9 +25,12 @@ NODE_ENV=production. Cloud phải cấp secret ngẫu nhiên riêng qua runtime 
 
 [Test login](../../tests/authen/login/api.test.js) xác minh chữ ký, subject/role,
 thời hạn và hành vi key/TTL lỗi bằng token nhận từ HTTP thật.
-Hiện runtime mới ký token; middleware xác thực endpoint bảo vệ và refresh/logout
-chưa triển khai. Khi thêm middleware cần verify chữ ký/expiry và chỉ định thuật
-toán cho phép; jwt.decode chỉ đọc payload, không xác thực token.
+[auth.middleware.js](../../src/middlewares/auth.middleware.js) verify HS256, expiry và UUID subject;
+đọc user/role hiện tại từ DB trước khi cấp quyền. Thiếu token trả 401 AUTH_REQUIRED,
+hết hạn TOKEN_EXPIRED, token lỗi TOKEN_INVALID; thiếu quyền ADMIN trả 403 FORBIDDEN.
+[Test Admin](../../tests/admin/api.test.js) kiểm tra login token thật, thuật toán/chữ ký sai,
+expiry, user bị xóa và admin bị hạ quyền. Refresh/logout chưa triển khai.
+`jwt.decode` chỉ đọc payload, không xác thực token.
 
 Thay secret làm token ký bằng key cũ không còn hợp lệ với key mới; thay TTL chỉ
 tác động token phát hành sau đó. Không ghi token/secret vào log hoặc source.

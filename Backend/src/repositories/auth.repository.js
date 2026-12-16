@@ -22,4 +22,8 @@ const findForLogin = (email) => {
   );
 };
 
-module.exports = { findByEmail, createUser, findForLogin };
+const findIdentity = (id) => {
+  return query('SELECT id, email, role FROM public.users WHERE id = $1', [id]);
+};
+
+module.exports = { findByEmail, createUser, findForLogin, findIdentity };

@@ -12,10 +12,17 @@ Base URL: `http://127.0.0.1:3000`. Chạy Docker theo
 | `POST` | `/api/auth/login` | Không | [Đăng nhập](auth.md#post-login), nhận JWT và thông tin user. |
 | `GET` | `/api/events` | Không | [Danh sách sự kiện](events.md#get-apievents). |
 | `GET` | `/api/events/:eventId/details` | Không | [Ghế hoặc zone](events.md#get-apieventseventiddetails). |
+| `GET` | `/api/admin/tickets` | ADMIN | [Vé và order](admin.md). |
+| `GET` | `/api/admin/refunds` | ADMIN | [Danh sách hoàn tiền](admin.md). |
+| `POST` | `/api/admin/orders/:orderCode/confirm-refund` | ADMIN | [Xác nhận đã hoàn tiền](admin.md). |
+| `POST` | `/api/admin/orders/:orderCode/refund-bank-error` | ADMIN | [Báo sai tài khoản](admin.md). |
+| `POST` | `/api/admin/events` | ADMIN | [Tạo sự kiện và inventory](admin.md). |
+| `PUT` | `/api/admin/events/:eventId` | ADMIN | [Cập nhật sự kiện](admin.md). |
+| `DELETE` | `/api/admin/events/:eventId` | ADMIN | [Xóa sự kiện](admin.md). |
 
 Profile, thông tin ngân hàng và verify/resend/cancel OTP chưa được triển khai.
-Chưa tích hợp gửi email; login phát hành JWT, chưa có refresh token hoặc middleware
-bảo vệ API.
+Chưa tích hợp gửi email hoặc refresh token. Admin API được bảo vệ bằng Bearer JWT
+và role ADMIN hiện tại trong DB.
 
 ## Response chung
 
