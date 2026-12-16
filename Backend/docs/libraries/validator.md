@@ -1,6 +1,6 @@
 # validator
 
-Thư viện kiểm tra định dạng chuỗi. Hiện dự án dùng isEmail trong DTO đăng ký/đăng nhập;
+Thư viện kiểm tra định dạng chuỗi. Dự án dùng isEmail trong DTO đăng ký/đăng nhập;
 password, phone và fullName được kiểm tra bằng JavaScript/regex trong DTO.
 
 ## Dùng ở đâu và cấu hình
@@ -30,3 +30,9 @@ cập nhật test DTO/HTTP và [contract register](../api/auth.md). Không đưa
 format vào repository hoặc áp dụng chuẩn hóa email lên password.
 
 Tài liệu chính thức: [validator.js](https://github.com/validatorjs/validator.js).
+
+## UUID của events
+
+[event.dto.js](../../src/dto/event.dto.js) dùng `validator/lib/isUUID` với mode
+`loose`: kiểm tra định dạng UUID 8-4-4-4-12 cho kiểu uuid PostgreSQL, không ép phiên
+bản UUID cụ thể. UUID sai trả 400 trước khi gọi service/repository.
