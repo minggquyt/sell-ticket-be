@@ -1,11 +1,14 @@
 const { pool } = require('../config/database');
 const { QR_SECONDS, CONFIRM_SECONDS, GRACE_SECONDS } = require('../config/booking');
+const { onSale } = require('./sale-window.sql');
 
-const create = (client, userId, total) => client.query(
-  `INSERT INTO public.orders(user_id, total_amount, status, expires_at, payment_info)
-   VALUES ($1, $2, 'PAYMENT_PROCESSING', date_trunc('second', statement_timestamp()) + make_interval(secs => $3),
-           jsonb_build_object('confirmSeconds', $4::int))
-   RETURNING *, statement_timestamp() AS server_time`, [userId, total, QR_SECONDS, CONFIRM_SECONDS],
+const create = (client, userId, total, eventId) => client.query(
+  `INSERT INTO public.orders(user_id, total_amount, status, created_at, expires_at, payment_info)
+   SELECT $1, $2, 'PAYMENT_PROCESSING', statement_timestamp(),
+          date_trunc('second', statement_timestamp()) + make_interval(secs => $3),
+          jsonb_build_object('confirmSeconds', $4::int)
+   FROM public.events e WHERE e.id = $5 AND ${onSale}
+   RETURNING *, statement_timestamp() AS server_time`, [userId, total, QR_SECONDS, CONFIRM_SECONDS, eventId],
 );
 const addItems = (client, code, ids) => client.query(
   `INSERT INTO public.order_items(order_code, seat_id, price)

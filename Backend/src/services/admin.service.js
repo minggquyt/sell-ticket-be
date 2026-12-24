@@ -55,7 +55,13 @@ const eventOperation = async (run) => {
     throw error;
   }
 };
+const validateSaleWindow = ({ sale_start_time: start, sale_end_time: end }) => {
+  if (start && (!end || +new Date(start) >= +new Date(end))) {
+    throw badRequest('Giờ mở bán phải trước giờ đóng bán.');
+  }
+};
 const createEvent = async (input) => {
+  validateSaleWindow(input.metadata);
   return eventOperation(() => withTransaction(async (client) => {
     const event = (await repository.createEvent(client, { min_price: 0, max_price: 0, thumbnails: [], ...input.metadata })).rows[0];
     const seats = buildSeats(input);
@@ -79,17 +85,15 @@ const sameLayout = (seats, layout, seatConfig, zoneConfigs) => {
   return zoneConfigs.every((zone) => counts.get(zone.zoneName.toUpperCase()) === zone.count);
 };
 
-const updateInventory = async (client, current, { metadata, seatConfig, zoneConfigs }) => {
+const updateInventory = async (client, current, { metadata, seatConfig, zoneConfigs }, seats) => {
   const type = metadata.event_type ?? current.event_type;
   const changingType = type !== current.event_type;
-  if (!changingType && !seatConfig && !zoneConfigs) return;
   if (Boolean(seatConfig) !== (type === 'SEAT_BASED') || Boolean(zoneConfigs) !== (type === 'ZONE_BASED')) {
     throw badRequest('Cấu hình ghế hoặc khu không khớp loại sự kiện.');
   }
   const hasLayout = seatConfig?.totalSeats !== undefined || zoneConfigs?.[0].count !== undefined;
   if (changingType && !hasLayout) throw badRequest('Cần đủ sơ đồ khi đổi loại sự kiện.');
 
-  const seats = (await repository.lockSeats(client, current.id)).rows;
   if (hasLayout) {
     const layout = buildSeats({ metadata: { event_type: type }, seatConfig, zoneConfigs });
     if (changingType || !sameLayout(seats, layout, seatConfig, zoneConfigs)) {
@@ -122,9 +126,18 @@ const updateEvent = async (eventId, input) => {
   return eventOperation(() => withTransaction(async (client) => {
     const current = (await repository.lockEvent(client, eventId)).rows[0];
     if (!current) throw badRequest('Sự kiện không tồn tại.');
-    await updateInventory(client, current, input);
-    return Object.keys(input.metadata).length
-      ? (await repository.updateEvent(client, eventId, input.metadata)).rows[0] : current;
+    const { metadata, seatConfig, zoneConfigs } = input;
+    const reschedule = metadata.sale_start_time !== undefined || metadata.sale_end_time !== undefined;
+    if (reschedule) validateSaleWindow({ ...current, ...metadata });
+    const changeInventory = seatConfig || zoneConfigs || (metadata.event_type && metadata.event_type !== current.event_type);
+    if (reschedule || changeInventory) {
+      const seats = (await repository.lockSeats(client, eventId, !changeInventory)).rows;
+      if (changeInventory) await updateInventory(client, current, input, seats);
+    }
+    const event = Object.keys(metadata).length
+      ? (await repository.updateEvent(client, eventId, metadata)).rows[0] : current;
+    if (reschedule) await repository.adjustHolds(client, current);
+    return event;
   }));
 };
 const deleteEvent = async (eventId) => {

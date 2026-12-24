@@ -1,10 +1,10 @@
 # Kết quả kiểm thử Events API
 
-**26/26 PASS** · 0 FAIL · 0 NOT RUN.
+**28/28 PASS** · 0 FAIL · 0 NOT RUN.
 
-- Thời điểm: 2026-12-24 22:55:27 (Asia/Ho_Chi_Minh).
+- Thời điểm: 2026-12-24 23:25:16 (Asia/Ho_Chi_Minh).
 - Runtime: v24.20.0; PostgreSQL local qua pg; setup: PASS; cleanup: PASS.
-- Commit nền: a2a455023065f70da17fe9e04e40de3fea7fa422; source SHA-256: ffd8339ca059669c3e9bd8cc87069325ce09d9a593724ff0963bb644d47fec6b.
+- Commit nền: e84e659833b5b66e6cc9e192a19497bea9461db9; source SHA-256: 5a4d029458e132acccd02d7977b25255d719f134bc7345a0408d2e242deebfa7.
 - File chạy: [api.test.js](api.test.js). Report được ghi lại sau mỗi lần chạy.
 
 ## Phạm vi và cách tính
@@ -43,6 +43,8 @@ Suite tự tạo DB ngẫu nhiên riêng, nạp types.sql/schema.sql và xóa DB
 | EVT-024 | Lỗi bảng events thật trong DB test | 500 generic; không lộ SQL/stack | HTTP 500 | PASS |
 | EVT-025 | Lỗi bảng seats thật cho cả seat và zone | 500 generic ở cả hai nhánh | HTTP 500, HTTP 500 | PASS |
 | EVT-026 | GET details là public | 200; không cần token, không ghi trạng thái ghế | HTTP 200 | PASS |
+| EVT-027 | Lịch bán công khai và sự kiện cũ | Đọc đủ 3 trạng thái, sự kiện thiếu hạn đóng vẫn xem được và đóng bán | HTTP 200, HTTP 200, HTTP 200 | PASS |
+| EVT-028 | Đúng thời điểm mở và đóng theo giờ PostgreSQL | Đúng giờ mở được bán, đúng giờ đóng và sau đó đã đóng | HTTP 200 | PASS |
 
 ## Chạy lại
 

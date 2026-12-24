@@ -1,9 +1,9 @@
 # Kiểm thử đặt vé và thanh toán
 
-**57/57 PASS** · 0 FAIL · 0 NOT RUN
+**71/71 PASS** · 0 FAIL · 0 NOT RUN
 
-Chạy lúc 2026-12-24 22:55:18 (Asia/Ho_Chi_Minh) trên Node v24.20.0. PostgreSQL local, tạo DB PASS, dọn DB PASS.
-Commit nền a2a455023065f70da17fe9e04e40de3fea7fa422. SHA-256 của src là ffd8339ca059669c3e9bd8cc87069325ce09d9a593724ff0963bb644d47fec6b.
+Chạy lúc 2026-12-24 23:25:07 (Asia/Ho_Chi_Minh) trên Node v24.20.0. PostgreSQL local, tạo DB PASS, dọn DB PASS.
+Commit nền e84e659833b5b66e6cc9e192a19497bea9461db9. SHA-256 của src là 5a4d029458e132acccd02d7977b25255d719f134bc7345a0408d2e242deebfa7.
 
 HTTP thật, JWT từ login, SQL thật trên database ngẫu nhiên. SDK ký và kiểm webhook bằng khóa test.
 Các lệnh gọi mạng tới payOS dùng dữ liệu giả. Mỗi dòng phải đạt cả kiểm tra HTTP lẫn các assertion trong test.
@@ -67,5 +67,19 @@ Các lệnh gọi mạng tới payOS dùng dữ liệu giả. Mỗi dòng phải
 | BUY-055 | Đổi giá lúc cổng lỗi | Timeout vẫn giữ đúng đơn, FAILED mới trả ghế theo giá mới | 200, 200, 200, 503, 400, 200, 200, 200, 200 | PASS |
 | BUY-056 | Admin đổi giá đồng thời với giữ ghế và checkout | Không trộn giá, tổng giữ, QR và từng dòng đơn khớp nhau | 200, 200, 200, 200 | PASS |
 | BUY-057 | Nâng cấp DB có phiên cũ | Migration chốt giá RESERVED đúng một lần và bảo toàn đơn đã tạo | 200, 200, 200, 200, 200, 200 | PASS |
+| BUY-058 | Giữ ghế, xác nhận một phần, đặt theo khu và checkout ngoài lịch | 409 theo lịch thật của ghế, không ghi phiên, đơn hay QR | 200, 409, 409, 409, 200, 409, 200, 200, 409, 409, 409, 200, 409, 200, 409 | PASS |
+| BUY-059 | Giờ đóng gần hơn 120 giây | Giữ theo ID, xác nhận một phần, giữ khu và khôi phục đều dùng giờ đóng | 200, 200, 200, 200, 200, 200, 200, 200, 200 | PASS |
+| BUY-060 | Đóng tự nhiên trong 5 giây đệm | Phiên cũ hết hiệu lực trước job, không checkout, không cản sự kiện khác, job dọn đúng ghế | 200, 200, 409, 409, 200, 200 | PASS |
+| BUY-061 | Đổi giá và rút ngắn lịch khi đang giữ | Thu ngắn, không tự gia hạn, giữ giá cũ và không đổi ID ghế | 200, 200, 200, 200, 200, 200, 200 | PASS |
+| BUY-062 | Lùi giờ mở khi khách đang giữ | Trả vé khu ngay, không khôi phục phiên cũ khi mở lại, nhận giá mới | 200, 200, 200, 409, 200, 400, 200, 200 | PASS |
+| BUY-063 | Mở lại trước khi job chạy | Không hồi sinh phiên đã qua giờ đóng kể cả khi còn thời gian giữ | 200, 200, 200, 400, 200, 200, 200 | PASS |
+| BUY-064 | Đơn sát giờ đóng và SSE | Giữ nguyên QR 5 phút và 1 phút xác nhận, retry và webhook sau giờ đóng vẫn bán đúng vé | 200, 200, 200, 200, 200, 200, 409, 200, 200, 200, 200, 200, 200 | PASS |
+| BUY-065 | Khôi phục QR và hủy đơn khi ngoài lịch | Timeout trước khi có QR vẫn tạo lại đúng mã, được hủy và không được giữ mới | 200, 503, 200, 200, 200, 409 | PASS |
+| BUY-066 | Đối soát và trả tiền muộn khi sự kiện đã đóng | Job chờ đủ hạn, hết hạn vẫn nhả ghế, khoản đến sau chuyển chờ hoàn | 200, 200, 200, 200 | PASS |
+| BUY-067 | Giữ và tạo đơn cùng chờ khóa khi đóng bán | Đọc lại lịch sau khi có khóa, không giữ hoặc lập đơn theo lịch cũ | 200, 409, 409 | PASS |
+| BUY-068 | Admin đóng bán đồng thời với checkout qua HTTP | Chỉ có đơn hợp lệ lập trước khi đóng hoặc từ chối toàn bộ | 200, 200, 409, 409 | PASS |
+| BUY-069 | Nâng cấp sự kiện cũ thiếu lịch | Giữ dữ liệu và đơn hiện hữu, đóng mặc định, chạy lại migration không mất lịch | 200, 200, 409, 409, 200, 200, 200, 200, 200 | PASS |
+| BUY-070 | Biên 5 giây đệm và giờ đóng | Dừng đúng mốc sớm hơn, vẫn cho nhả chủ động sau khi đóng | 200, 200 | PASS |
+| BUY-071 | Đóng giữa lúc đề nghị và xác nhận một phần | Không giữ dở, không tự khôi phục yêu cầu cũ sau khi mở lại | 200, 200, 200, 409, 200, 200, 200 | PASS |
 
 Chạy lại bằng [run.cmd](run.cmd), [run.sh](run.sh) hoặc npm run test:api:booking trong Backend.

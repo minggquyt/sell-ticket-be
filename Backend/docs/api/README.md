@@ -10,7 +10,7 @@ Base URL: `http://127.0.0.1:3000`. Chạy Docker theo
 | `GET` | `/health` | Không | Kiểm tra HTTP server; không truy vấn lại DB ở mỗi request. |
 | `POST` | `/api/auth/register` | Không | [Đăng ký tài khoản](auth.md#post-register), tạo user ngay, chưa xác minh OTP. |
 | `POST` | `/api/auth/login` | Không | [Đăng nhập](auth.md#post-login), nhận JWT và thông tin user. |
-| `GET` | `/api/events` | Không | [Danh sách sự kiện](events.md#get-apievents). |
+| `GET` | `/api/events` | Không | [Danh sách sự kiện](events.md#get-apievents) và [trạng thái bán](events.md#lịch-bán-vé). |
 | `GET` | `/api/events/:eventId/details` | Không | [Ghế hoặc zone](events.md#get-apieventseventiddetails). |
 | `GET` | `/api/seats/my-active-session` | JWT | [Khôi phục phiên](booking.md). |
 | `POST` | `/api/seats/reserve` | CUSTOMER | [Giữ ghế](booking.md). |
@@ -30,7 +30,7 @@ Base URL: `http://127.0.0.1:3000`. Chạy Docker theo
 | `POST` | `/api/admin/orders/:orderCode/confirm-refund` | ADMIN | [Xác nhận đã hoàn tiền](admin.md). |
 | `POST` | `/api/admin/orders/:orderCode/refund-bank-error` | ADMIN | [Báo sai tài khoản](admin.md). |
 | `POST` | `/api/admin/events` | ADMIN | [Tạo sự kiện và inventory](admin.md). |
-| `PUT` | `/api/admin/events/:eventId` | ADMIN | [Cập nhật sự kiện](admin.md). |
+| `PUT` | `/api/admin/events/:eventId` | ADMIN | [Cập nhật sự kiện, lịch bán và giá vé](admin.md). |
 | `DELETE` | `/api/admin/events/:eventId` | ADMIN | [Xóa sự kiện](admin.md). |
 
 Profile, thông tin ngân hàng và verify/resend/cancel OTP chưa được triển khai.

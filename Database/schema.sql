@@ -47,6 +47,8 @@ CREATE TABLE public.events (
   description text,
   location character varying,
   start_time timestamp with time zone NOT NULL,
+  sale_start_time timestamptz,
+  sale_end_time timestamptz,
   created_at timestamp with time zone DEFAULT now(),
   event_type public.event_type_enum DEFAULT 'SEAT_BASED'::event_type_enum,
   thumbnails text[] DEFAULT '{}'::text[],
@@ -61,6 +63,9 @@ CREATE TABLE public.events (
   rules jsonb,
   city uuid,
   CONSTRAINT events_pkey PRIMARY KEY (id),
+  CONSTRAINT events_sale_window_check CHECK (
+    sale_start_time IS NULL OR (sale_end_time IS NOT NULL AND sale_start_time < sale_end_time)
+  ),
   CONSTRAINT events_city_fkey FOREIGN KEY (city) REFERENCES public.cities(id),
   CONSTRAINT events_category_fkey FOREIGN KEY (category) REFERENCES public.categories(id)
 );
@@ -97,6 +102,9 @@ CREATE TABLE public.seats (
   CONSTRAINT seats_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.events(id),
   CONSTRAINT seats_locked_by_fkey FOREIGN KEY (reserved_by) REFERENCES public.users(id)
 );
+
+CREATE INDEX seats_reserved_session_idx ON public.seats (reserved_by, event_id)
+  WHERE status = 'RESERVED' AND current_order_code IS NULL;
 
 CREATE TABLE public.order_items (
   id uuid NOT NULL DEFAULT gen_random_uuid(),

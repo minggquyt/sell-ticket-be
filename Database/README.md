@@ -71,8 +71,8 @@ HAVING count(DISTINCT price) > 1
    OR bool_or(price <= 0 OR price <> trunc(price) OR price > 9007199254740991);
 ```
 
-4. Khởi động toàn bộ API và worker phiên bản mới. Với Docker local dùng
-   `docker compose -f infra/compose.yaml up -d --build backend`. Trước khi cho
+4. Hoàn tất [nâng cấp lịch bán](#nâng-cấp-lịch-bán) bên dưới trước khi
+   khởi động lại API và worker. Trước khi cho
    khách mua lại, đối chiếu giá với bảng giá được duyệt và dùng
    [API Admin](../Backend/docs/api/admin.md) cập nhật đúng giá cho từng sự kiện
    hoặc khu cần sửa. Chỉ gửi giá, bỏ số lượng nếu giữ nguyên sơ đồ.
@@ -85,6 +85,45 @@ Truy vấn trên chỉ hỗ trợ rà soát. Không lấy giá thấp nhất hay
 Tránh chạy đồng thời hai phiên bản backend. Nếu cần quay về bản cũ, dừng giữ mới
 và chờ xử lý hết các phiên `RESERVED` có `held_price IS DISTINCT FROM price`
 trước khi chuyển, vì code cũ tính đơn trực tiếp từ `price`.
+
+## Nâng cấp lịch bán
+
+DB mới đã có lịch bán trong `schema.sql`. DB có sẵn cần chạy
+[002_event_sale_window.sql](../migrations/002_event_sale_window.sql) sau 001.
+Migration thêm hai cột `timestamptz`, ràng buộc thứ tự hai mốc và chỉ mục
+`seats_reserved_session_idx` cho các phiên giữ vé. Chạy lại giữ nguyên lịch
+đã cấu hình và các đơn cũ. Không lấy giờ diễn `start_time` làm hạn đóng.
+
+1. Đối chiếu lịch bán được duyệt của từng sự kiện trước khi nâng cấp. Sao lưu DB,
+   dừng nhận lượt giữ mới và để các phiên `RESERVED` hiện hữu kết thúc.
+   Tạm dừng các tiến trình ghi trong lúc nâng cấp. Giữ PostgreSQL chạy.
+2. Với Docker local, chạy từ gốc repo bằng PowerShell. Môi trường khác dùng
+   cùng file SQL trên DB đích.
+
+```powershell
+docker compose -f infra/compose.yaml stop backend
+Get-Content -Raw -Encoding utf8 migrations/002_event_sale_window.sql | docker compose -f infra/compose.yaml exec -T postgres psql -v ON_ERROR_STOP=1 -U ticket_dev -d sell_ticket
+```
+
+3. Kiểm tra các sự kiện cần bổ sung hạn đóng bằng truy vấn chỉ đọc sau.
+
+```sql
+SELECT id, title, start_time, sale_start_time, sale_end_time
+FROM public.events
+WHERE sale_end_time IS NULL
+ORDER BY start_time, id;
+```
+
+4. Khởi động đồng bộ API và worker phiên bản mới. Với Docker local dùng
+   `docker compose -f infra/compose.yaml up -d --build backend`. Trước khi nhận
+   lượt mua mới, dùng [PUT /api/admin/events/:eventId](../Backend/docs/api/admin.md)
+   gửi `sale_end_time` có múi giờ cho từng sự kiện cần bán. Nếu cần hẹn giờ,
+   gửi kèm `sale_start_time`. Kiểm tra `sale_status` trên [GET /api/events](../Backend/docs/api/events.md).
+
+Sự kiện thiếu giờ đóng vẫn xem được và mặc định `CLOSED`. Tạo mới qua API
+bắt buộc có hạn đóng. Các phiên giữ ngoài lịch không được tạo đơn mới.
+Đơn đã lập tiếp tục được thanh toán và đối soát theo hạn riêng.
+Không để backend cũ phục vụ song song vì phiên bản cũ bỏ qua lịch bán.
 
 ## Phạm vi thư mục
 

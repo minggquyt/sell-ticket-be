@@ -1,8 +1,10 @@
 const { query } = require('../config/database');
+const { saleStatus } = require('./sale-window.sql');
 
 const findAll = () => {
   return query(
     `SELECT e.id, e.title, e.description, e.location, e.start_time, e.event_type,
+            e.sale_start_time, e.sale_end_time, ${saleStatus} AS sale_status,
             e.created_at, e.thumbnails, c.name AS category, ci.name AS city,
             e.time, e.min_price, e.max_price, e.image, e.banner, e.organizer,
             e.highlights, e.rules

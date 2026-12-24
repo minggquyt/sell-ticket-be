@@ -65,8 +65,12 @@ Chạy `npm run test:api:booking` trong Backend để thử toàn bộ bằng k�
   vẫn thuộc đơn và người mua thì bán cả nhóm. Nếu đã hủy, hết hạn, mất ghế
   hoặc trả muộn thì chuyển REFUND_PENDING. Không ghi đè ghế của đơn khác.
   Đã SUCCESS hoặc REFUNDED thì không đảo trạng thái vì thông báo lặp.
+- Đóng bán chỉ chặn giữ vé và tạo đơn mới. Đơn đã tạo tiếp tục dùng QR, hạn
+  xác nhận và giá đã chốt, kể cả khi trả tiền hoặc nhận webhook sau giờ đóng.
 - [Job](../../src/jobs/booking.job.js) chạy trong server mỗi 15 giây, bỏ lượt nếu
-  lần trước chưa xong. Nhả RESERVED quá 120 + 5 giây. Sau hạn xác nhận, lấy tối đa
+  lần trước chưa xong. Nhả `RESERVED` khi hết hạn giữ cộng 5 giây hoặc khi
+  [ngoài giờ bán](../api/booking.md#lịch-bán-vé), tùy mốc nào đến trước.
+  Sau hạn xác nhận, lấy tối đa
   50 đơn mỗi lượt, 5 đơn song song. Nếu cổng vẫn PENDING và chưa có tiền,
   yêu cầu đóng link trước khi nhả ghế. Không nhả theo đồng hồ khi thiếu chứng cứ.
   Lỗi tra cứu thử lại sau 15 giây, từ lần thứ ba ghi cảnh báo và giãn tới 60 giây.
@@ -76,7 +80,8 @@ Chạy `npm run test:api:booking` trong Backend để thử toàn bộ bằng k�
 
 Dùng truy vấn chỉ đọc sau để tìm đơn chênh tiền, có giao dịch bổ sung, quá hạn
 xác nhận hoặc gặp lỗi tra cứu lặp lại. Dữ liệu điều phối nằm trong JSONB hiện có.
-DB cũ cần [migration cho giá giữ](../../../Database/README.md#nâng-cấp-giá-giữ) trước khi chạy backend mới.
+DB cũ cần nâng cấp [giá giữ](../../../Database/README.md#nâng-cấp-giá-giữ) và
+[lịch bán](../../../Database/README.md#nâng-cấp-lịch-bán) trước khi chạy backend mới.
 
 ```sql
 SELECT order_code, status, total_amount, expires_at,

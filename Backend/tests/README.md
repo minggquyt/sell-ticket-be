@@ -38,6 +38,13 @@ hủy, hết hạn, lỗi cổng, bán lại và hoàn tiền. BUY-057 mô phỏ
 thêm `held_price` và chạy [migration](../../migrations/001_seat_held_price.sql)
 hai lần trong DB tạm.
 
+Các ca ADM-054 đến ADM-057 và EVT-027 đến EVT-028 kiểm tra lịch bán, múi giờ,
+trạng thái theo giờ DB và cập nhật đồng thời. BUY-058 đến BUY-071 kiểm tra
+giờ mở, giờ đóng, giới hạn giữ và 5 giây đệm, đổi lịch, mở lại, webhook,
+QR, SSE, hoàn tiền và [migration lịch bán](../../migrations/002_event_sale_window.sql).
+Các ca đúng mốc dùng cùng `statement_timestamp()` của PostgreSQL. BUY-067 chờ
+cả hai HTTP request thực sự bị khóa rồi mới cho giao dịch đóng bán hoàn tất.
+
 Nếu chuẩn bị môi trường thất bại trước khi test chạy, report vẫn là kết quả cũ;
 xem thời điểm và source fingerprint trong result.md. Chạy lại sau khi đổi code
 để cập nhật. Test email quota bật trust proxy loopback riêng trong test harness;

@@ -232,7 +232,9 @@ Không có.
 | `title` | string | ✅ | Tên sự kiện |
 | `description` | string | ❌ | Mô tả |
 | `location` | string | ✅ | Địa điểm |
-| `start_time` | ISO datetime | ❌ | Mặc định thời điểm hiện tại |
+| `start_time` | ISO datetime | ❌ | Giờ diễn, mặc định thời điểm tạo |
+| `sale_start_time` | ISO datetime hoặc null | ❌ | Mở bán từ mốc này. Bỏ qua hoặc gửi null để bán ngay nếu chưa đến giờ đóng |
+| `sale_end_time` | ISO datetime | ✅ | Dừng giữ vé và tạo đơn mới ngay từ mốc này |
 | `event_type` | enum | ✅ | `SEAT_BASED` hoặc `ZONE_BASED` |
 | `category` | uuid | ❌ | FK `categories.id` |
 | `city` | uuid | ❌ | FK `cities.id` |
@@ -242,6 +244,17 @@ Không có.
 | `organizer` | string | ❌ | Đơn vị tổ chức |
 | `highlights`, `rules` | JSON | ❌ | Lưu jsonb |
 | `thumbnails` | string[] | ❌ | Danh sách ảnh |
+
+### Lịch bán vé
+
+Gửi ISO 8601 có múi giờ, ví dụ `2026-12-31T18:30:00+07:00`. API trả giờ UTC.
+Nếu có giờ mở thì giờ mở phải trước giờ đóng sau khi quy đổi múi giờ.
+Giờ diễn `start_time` và chuỗi hiển thị `time` độc lập với lịch bán.
+Backend tính [sale_status](events.md#lịch-bán-vé) theo giờ PostgreSQL. Client không tự đặt trạng thái.
+
+Thiếu hạn đóng khi tạo, gửi hạn đóng bằng null hoặc sai định dạng thời gian
+trả 400 `VALIDATION_ERROR`. Khoảng thời gian bằng nhau hoặc đảo ngược trả
+400 `ADMIN_REQUEST_INVALID`. Không lưu sự kiện hay ghế dở dang.
 
 ### SEAT_BASED config
 | Field | Required | Validation/behavior |
@@ -256,9 +269,9 @@ Không có.
   "title": "Concert 2026",
   "location": "Ha Noi",
   "start_time": "2026-12-31T12:00:00.000Z",
+  "sale_start_time": "2026-12-01T08:00:00+07:00",
+  "sale_end_time": "2026-12-31T18:30:00+07:00",
   "event_type": "SEAT_BASED",
-  "category": "category-uuid",
-  "city": "city-uuid",
   "seatConfig": { "totalSeats": 100, "rowsCount": 10, "seatsPerRow": 10, "price": 500000 }
 }
 ```
@@ -272,6 +285,7 @@ Với `rowsCount` và `seatsPerRow` là số nguyên dương, số ghế thực 
 {
   "title": "Festival 2026",
   "location": "Ho Chi Minh City",
+  "sale_end_time": "2026-12-31T20:00:00+07:00",
   "event_type": "ZONE_BASED",
   "zoneConfigs": [
     { "zoneName": "VIP", "count": 50, "price": 500000 },
@@ -292,6 +306,9 @@ Với `rowsCount` và `seatsPerRow` là số nguyên dương, số ghế thực 
     "description": null,
     "location": "Ha Noi",
     "start_time": "2026-12-31T12:00:00.000Z",
+    "sale_start_time": "2026-12-01T01:00:00.000Z",
+    "sale_end_time": "2026-12-31T11:30:00.000Z",
+    "sale_status": "UPCOMING",
     "event_type": "SEAT_BASED",
     "created_at": "2026-11-23T14:00:00.000Z",
     "thumbnails": [],
@@ -335,8 +352,17 @@ Body cần ít nhất một trường được hỗ trợ. Các trường sự k
 | Mục đích | Body mẫu | Kết quả |
 | --- | --- | --- |
 | Đổi tên | `{"title":"Concert updated"}` | Giữ toàn bộ ghế, ID, giá và phiên |
+| Đổi hạn đóng | `{"sale_end_time":"2026-12-31T18:00:00+07:00"}` | Giữ giờ mở, rút ngắn phiên nếu cần |
+| Bỏ giờ mở | `{"sale_start_time":null}` | Cho bán ngay nếu hạn đóng còn hiệu lực |
 | Đổi giá tất cả ghế của SEAT_BASED | `{"seatConfig":{"price":100000}}` | Cập nhật tại chỗ, giữ mã ghế |
 | Đổi giá riêng khu VIP của ZONE_BASED | `{"zoneConfigs":[{"zoneName":"vip","price":100000}]}` | Giữ các khu khác. Tên khu phải tồn tại |
+
+Khi sửa một mốc, backend khóa sự kiện và kiểm tra với mốc còn lại trong DB.
+Đổi lịch giữ nguyên ID ghế. Nếu hạn đóng mới đến sớm hơn, backend rút ngắn
+`reserved_until`. Nếu đã đóng hoặc giờ mở bị dời về tương lai, backend nhả
+vé `RESERVED` ngay trong transaction. Gia hạn bán không kéo dài phiên đã cấp
+hoặc khôi phục phiên hết hạn. Đơn `PAYMENT_PROCESSING` vẫn theo hạn của đơn.
+Sự kiện cũ thiếu hạn đóng cần bổ sung `sale_end_time` trước khi bán.
 
 Giá cập nhật tại chỗ phải là số nguyên VND dương. Giá 0 trả 400 `ADMIN_REQUEST_INVALID` vì checkout yêu cầu giá dương. Admin sửa `seats.price` của vé `AVAILABLE`, `RESERVED` và `PAYMENT_PROCESSING`, giữ nguyên vé `SOLD`, giá của [phiên đang giữ](booking.md#giá-vé) và đơn cũ. Giá mới áp dụng ngay cho lần giữ tiếp theo. `min_price` và `max_price` là trường hiển thị riêng, gửi kèm nếu cần cập nhật.
 
@@ -363,6 +389,9 @@ Khi thực sự thay sơ đồ, backend tạo ID mới. Nếu còn vé đang gi�
   "data": {
     "id": "event-uuid",
     "title": "Concert updated",
+    "sale_start_time": "2026-12-01T01:00:00.000Z",
+    "sale_end_time": "2026-12-31T11:30:00.000Z",
+    "sale_status": "ON_SALE",
     "event_type": "SEAT_BASED"
   }
 }

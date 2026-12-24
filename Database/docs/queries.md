@@ -87,7 +87,7 @@ ORDER BY role;
 Xem sự kiện với category/city; `LEFT JOIN` vẫn giữ sự kiện chưa có category/city:
 
 ```sql
-SELECT e.id, e.title, e.start_time, e.event_type,
+SELECT e.id, e.title, e.start_time, e.sale_start_time, e.sale_end_time, e.event_type,
        c.name AS category_name, ci.name AS city_name
 FROM public.events AS e
 LEFT JOIN public.categories AS c ON c.id = e.category
@@ -95,6 +95,10 @@ LEFT JOIN public.cities AS ci ON ci.id = e.city
 ORDER BY e.start_time, e.id
 LIMIT 20;
 ```
+
+`start_time` là giờ diễn. Hai cột `sale_start_time` và `sale_end_time` xác định
+lịch bán. [Kiểm tra sự kiện chưa có hạn đóng](../README.md#nâng-cấp-lịch-bán)
+trước khi cho khách mua.
 
 Xem đơn hàng và email người đặt:
 

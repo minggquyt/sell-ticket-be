@@ -26,6 +26,9 @@ Ví dụ HTTP 200:
       "description": "Mô tả sự kiện",
       "location": "Hà Nội",
       "start_time": "2026-12-31T12:00:00.000Z",
+      "sale_start_time": "2026-12-01T01:00:00.000Z",
+      "sale_end_time": "2026-12-31T11:30:00.000Z",
+      "sale_status": "ON_SALE",
       "event_type": "SEAT_BASED",
       "created_at": "2026-12-01T00:00:00.000Z",
       "thumbnails": [],
@@ -49,6 +52,22 @@ không có category/city vẫn xuất hiện với field null. Các cột nullab
 giữ nguyên null; numeric như min_price/max_price trả dạng string khi có giá trị.
 thumbnails giữ kiểu array và highlights/rules giữ JSON. Không có sự kiện trả 200
 với data là mảng rỗng, không trả 404.
+
+### Lịch bán vé
+
+`sale_start_time` và `sale_end_time` là mốc UTC. PostgreSQL tính `sale_status`
+mỗi lần đọc danh sách, kể cả khi job dọn ghế chưa chạy.
+
+| Trạng thái | Điều kiện |
+| --- | --- |
+| `UPCOMING` | Chưa đến `sale_start_time` |
+| `ON_SALE` | Đã đến giờ mở hoặc giờ mở là null, đồng thời chưa đến giờ đóng |
+| `CLOSED` | Đã đến `sale_end_time` hoặc sự kiện cũ chưa có hạn đóng |
+
+`start_time` là giờ diễn. Sự kiện hết vé có thể vẫn `ON_SALE`. Danh sách và
+chi tiết công khai vẫn đọc được ngoài giờ bán. Chi tiết giữ nguyên cấu trúc
+mảng ghế hoặc khu. Số ghế `AVAILABLE` không bảo đảm có thể mua, vì
+[giữ vé và tạo đơn](booking.md#lịch-bán-vé) đều kiểm tra lại lịch.
 
 ## GET /api/events/:eventId/details
 
@@ -158,4 +177,4 @@ bash Backend/tests/events/run.sh
 ```
 
 Windows chạy `Backend\tests\events\run.cmd`. Không thêm fixture test vào DB local
-sell_ticket; các bảng/SQL schema hiện tại không cần thay đổi.
+sell_ticket. Với DB cũ, xem [nâng cấp lịch bán](../../../Database/README.md#nâng-cấp-lịch-bán).

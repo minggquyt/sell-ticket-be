@@ -6,8 +6,9 @@ email OTP. Login đã có JWT; Admin API đã có quản trị vé, hoàn tiền
 
 ## Chạy nhanh lần đầu
 
-Nếu đã có DB từ trước khi thêm `seats.held_price`, xem
-[hướng dẫn nâng cấp giá giữ](Database/README.md#nâng-cấp-giá-giữ) trước khi chạy backend mới.
+DB cũ cần chạy các migration còn thiếu theo thứ tự
+[001 giá giữ](Database/README.md#nâng-cấp-giá-giữ) và [002 lịch bán](Database/README.md#nâng-cấp-lịch-bán).
+**Sự kiện chưa có `sale_end_time` sẽ đóng bán** cho tới khi Admin bổ sung hạn.
 
 Cài Git, cài và mở Docker Desktop, sau đó:
 

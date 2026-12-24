@@ -38,7 +38,8 @@ Tài liệu chính thức: [validator.js](https://github.com/validatorjs/validat
 bản UUID cụ thể. UUID sai trả 400 trước khi gọi service/repository.
 
 [admin.dto.js](../../src/dto/admin.dto.js) dùng isUUID cho path/FK và isISO8601 strict
-cho start_time có múi giờ; config inventory kiểm tra integer/giá trong DTO trước khi mở transaction.
+cho `start_time`, `sale_start_time` và `sale_end_time` có múi giờ. Khi sửa lịch,
+service kiểm tra thứ tự hai mốc với dữ liệu đã khóa trong DB. DTO kiểm tra số lượng và giá vé trước khi mở transaction.
 
 [seat.dto.js](../../src/dto/seat.dto.js) chuẩn hóa UUID về chữ thường trước khi
 phát hiện trùng. [payos.service.js](../../src/services/payos.service.js) kiểm tra

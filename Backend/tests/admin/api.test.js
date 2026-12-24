@@ -101,7 +101,11 @@ let customerToken;
 let seeded = false;
 const bank = { bankBin: '970436', bankAccountNo: '1234567890', bankAccountName: 'NGUYEN VAN A' };
 const json = (body) => ({ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-const eventBody = (extra = {}) => ({ title: 'Concert API test', location: 'Hà Nội', event_type: 'SEAT_BASED', seatConfig: { totalSeats: 4, rowsCount: 2, price: 500000 }, ...extra });
+const eventBody = (extra = {}) => ({
+  title: 'Concert API test', location: 'Hà Nội', event_type: 'SEAT_BASED',
+  sale_end_time: new Date(Date.now() + 3600000).toISOString(),
+  seatConfig: { totalSeats: 4, rowsCount: 2, price: 500000 }, ...extra,
+});
 const seedUsers = async () => {
   if (seeded) return;
   const { hashPassword } = require('../../src/utils/password.util');
@@ -641,6 +645,65 @@ apiCase('ADM-053', 'Gửi lại cấu hình khu khi tất cả vé còn trống'
   ok(await update([{ zoneName: 'box', price: 65000 }]));
   errorCode(await update([{ zoneName: 'unknown', price: 1 }]), 400, 'ADMIN_REQUEST_INVALID');
   assert.deepEqual(await seats(event.id), old.map((s) => ({ ...s, price: s.zone_name === 'VIP' ? '120000' : '65000' })));
+});
+
+apiCase('ADM-054', 'Tạo lịch có múi giờ, mở ngay hoặc hẹn giờ', 'Trả mốc UTC, trạng thái bán độc lập giờ diễn', async ({ request }) => {
+  const event = await createEvent(request, eventBody({
+    sale_start_time: '2001-05-10T15:30:00+07:00', sale_end_time: '2001-05-10T10:00:00Z',
+  }));
+  assert.equal(event.sale_start_time, '2001-05-10T08:30:00.000Z');
+  assert.equal(event.sale_end_time, '2001-05-10T10:00:00.000Z');
+  assert.equal(event.sale_status, 'CLOSED');
+  const live = await createEvent(request, eventBody({ start_time: '2000-01-01T00:00:00Z' }));
+  assert.equal(live.sale_start_time, null);
+  assert.equal(live.sale_status, 'ON_SALE');
+  const upcoming = await createEvent(request, eventBody({ sale_start_time: new Date(Date.now() + 600000).toISOString() }));
+  assert.equal(upcoming.sale_status, 'UPCOMING');
+});
+
+apiCase('ADM-055', 'Thiếu hạn đóng, sai múi giờ hoặc thứ tự hai mốc', '400, DB cũng từ chối khoảng rỗng, không tạo sự kiện', async ({ request }) => {
+  const before = (await pool.query('SELECT count(*) FROM events')).rows;
+  for (const patch of [{ sale_end_time: undefined }, { sale_end_time: null }, { sale_start_time: 123 },
+    { sale_start_time: '2030-01-01T00:00:00' }, { sale_end_time: '2030-02-30T12:00:00Z' }]) {
+    errorCode(await request('/events', { method: 'POST', ...json(eventBody(patch)) }), 400, 'VALIDATION_ERROR');
+  }
+  for (const end of ['2030-01-01T03:00:00Z', '2030-01-01T02:59:59Z']) {
+    const body = eventBody({ sale_start_time: '2030-01-01T10:00:00+07:00', sale_end_time: end });
+    errorCode(await request('/events', { method: 'POST', ...json(body) }), 400, 'ADMIN_REQUEST_INVALID');
+  }
+  await assert.rejects(pool.query(`INSERT INTO events(title,start_time,sale_start_time,sale_end_time)
+    VALUES ('Invalid',now(),now(),now())`), { code: '23514' });
+  assert.deepEqual((await pool.query('SELECT count(*) FROM events')).rows, before);
+});
+
+apiCase('ADM-056', 'Sửa từng mốc theo lịch đang lưu', 'Giữ ID và giá, chặn khoảng sai, cho bỏ giờ mở, không cho xóa hạn đóng', async ({ request }) => {
+  const event = await createEvent(request, eventBody({ sale_start_time: new Date(Date.now() + 600000).toISOString() }));
+  const oldSeats = await seats(event.id);
+  const update = (patch) => request(`/events/${event.id}`, { method: 'PUT', ...json(patch) });
+  errorCode(await update({ sale_end_time: event.sale_start_time, title: 'Invalid', seatConfig: { price: 1 } }), 400, 'ADMIN_REQUEST_INVALID');
+  errorCode(await update({ sale_start_time: event.sale_end_time }), 400, 'ADMIN_REQUEST_INVALID');
+  errorCode(await update({ sale_end_time: null }), 400, 'VALIDATION_ERROR');
+  const immediate = ok(await update({ sale_start_time: null }));
+  assert.equal(immediate.sale_start_time, null);
+  assert.equal(immediate.sale_end_time, event.sale_end_time);
+  assert.equal(immediate.sale_status, 'ON_SALE');
+  assert.equal(immediate.title, event.title);
+  const closed = ok(await update({ sale_end_time: '2001-01-01T10:00:00+07:00' }));
+  assert.equal(closed.sale_status, 'CLOSED');
+  assert.equal(closed.sale_end_time, '2001-01-01T03:00:00.000Z');
+  assert.deepEqual(await seats(event.id), oldSeats);
+});
+
+apiCase('ADM-057', 'Hai yêu cầu sửa một mốc đồng thời', 'Một thành công, một bị chặn, không ghi khoảng đảo ngược', async ({ request }) => {
+  const event = await createEvent(request, eventBody({
+    sale_start_time: '2030-01-01T10:00:00Z', sale_end_time: '2030-01-01T14:00:00Z',
+  }));
+  const results = await Promise.all([{ sale_start_time: '2030-01-01T13:00:00Z' }, { sale_end_time: '2030-01-01T12:00:00Z' }]
+    .map((patch) => request(`/events/${event.id}`, { method: 'PUT', ...json(patch) })));
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 400]);
+  const { sale_start_time: start, sale_end_time: end } = ok(results.find((r) => r.status === 200));
+  assert.ok(Date.parse(start) < Date.parse(end));
+  errorCode(results.find((r) => r.status === 400), 400, 'ADMIN_REQUEST_INVALID');
 });
 
 const sourceDigest = async (directory, hash) => {

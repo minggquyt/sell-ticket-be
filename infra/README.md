@@ -33,15 +33,18 @@ sell-ticket/
 │   ├── schema.sql
 │   └── docs/queries.md
 ├── migrations/
-│   └── 001_seat_held_price.sql
+│   ├── 001_seat_held_price.sql
+│   └── 002_event_sale_window.sql
 ├── infra/
 │   ├── compose.yaml
 │   └── README.md
 └── README.md
 ```
 
-**DB đã có từ trước** cần [nâng cấp giá giữ](../Database/README.md#nâng-cấp-giá-giữ)
-trước khi chạy backend mới. Docker không tự chạy các file trong `migrations/`.
+**DB đã có từ trước** cần chạy các migration còn thiếu theo thứ tự
+[giá giữ](../Database/README.md#nâng-cấp-giá-giữ), [lịch bán](../Database/README.md#nâng-cấp-lịch-bán).
+Docker không tự chạy các file trong `migrations/`. Kiểm tra hạn đóng của từng
+sự kiện trước khi nhận lượt mua mới.
 
 Khi tạo volume lần đầu, PostgreSQL tự chạy `types.sql` rồi `schema.sql` để tạo 10 bảng, chưa có dữ
 liệu mẫu. Backend có `GET /health` và `POST /api/auth/register` để đăng ký trực tiếp,

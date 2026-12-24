@@ -22,7 +22,29 @@ Ví dụ A giữ một vé VIP giá 80.000 đồng, sau đó Admin tăng giá l�
 A vẫn checkout với giá 80.000 đồng. Nếu A nhả vé hoặc hủy đơn thành công,
 B mua lại vé đó cùng một vé VIP khác với tổng tiền 200.000 đồng.
 
-DB đã có dữ liệu cần [nâng cấp giá giữ](../../../Database/README.md#nâng-cấp-giá-giữ).
+DB cũ cần [nâng cấp giá giữ](../../../Database/README.md#nâng-cấp-giá-giữ) và
+[lịch bán](../../../Database/README.md#nâng-cấp-lịch-bán).
+
+## Lịch bán vé
+
+Backend lấy sự kiện từ ghế trong DB hoặc từ khu được chọn, dùng giờ PostgreSQL
+để kiểm tra [lịch bán](events.md#lịch-bán-vé) sau khi lấy khóa và ngay trong
+lệnh giữ vé hoặc tạo đơn mới. Được mua từ đúng giờ mở đến **trước** giờ đóng.
+
+| API | Ngoài giờ bán |
+| --- | --- |
+| `reserve`, `confirm-partial-hold`, `reserve-zone` và `start-checkout` cho đơn mới | 409 `SALE_NOT_OPEN` nếu chưa mở, 409 `SALE_CLOSED` nếu đã đóng hoặc thiếu hạn đóng. Không giữ dở và không tạo QR mới cho phiên này |
+| `my-active-session` | Phiên `RESERVED` ngoài lịch hết hiệu lực ngay, dù job chưa dọn. Khách có thể mua sự kiện khác |
+| `release` | Vẫn được nhả vé đúng chủ. Nếu kèm mã đơn thì áp dụng điều kiện hủy đơn |
+| Đơn đã tạo trước khi đóng | Lấy lại QR theo đúng đơn, xem trạng thái, SSE, hủy, webhook, đối soát và hoàn tiền theo quy tắc hiện hành |
+
+Ví dụ đóng bán lúc **20:00:00**. Giữ ghế lúc 19:59:30 chỉ còn 30 giây.
+Đúng 20:00:00, hệ thống chặn tạo đơn mới kể cả trong 5 giây đệm.
+Nếu đã tạo đơn lúc 19:59:50, QR vẫn có hạn 20:04:50 và chờ đối soát
+đến 20:05:50. Gọi lại checkout cùng danh sách ghế giữ nguyên mã đơn và hai mốc này.
+
+Khi Admin dời lịch, [quy tắc cập nhật](admin.md) có thể rút ngắn hoặc kết thúc
+phiên đang giữ. Việc mở lại không khôi phục phiên đã hết hạn.
 
 ## Thời hạn đặt vé
 
@@ -30,7 +52,7 @@ Các môi trường dùng chung [cấu hình đặt vé](../../src/config/bookin
 
 | Bước | Thời gian | Mốc cho giao diện |
 | --- | --- | --- |
-| Giữ ghế, giữ theo khu hoặc xác nhận giữ một phần | 2 phút từ khi giữ thành công | `reserved_until` trên phản hồi giữ chỗ, `reservedUntil` trên phiên RESERVED |
+| Giữ ghế, giữ theo khu hoặc xác nhận giữ một phần | Tối đa 2 phút, kết thúc sớm khi đóng bán | `reserved_until` trên phản hồi giữ chỗ, `reservedUntil` trên phiên RESERVED |
 | Thanh toán QR | 5 phút từ lúc ghi đơn, theo độ chính xác giây | `expiresAt` |
 | Chờ xác nhận | 1 phút sau hạn QR của đơn mới | `confirmUntil` |
 
@@ -129,8 +151,9 @@ Không có phiên trả `data=null`. Nếu có, `data` chứa `step`, `eventId`,
 `eventTitle`, `eventType`, `orderCode`, `checkoutUrl` (null), `totalAmount`,
 `reservedUntil`, `serverTime` và `seats[]` gồm `id, seat_number, zone_name, price`.
 
-- `RESERVED` có `orderCode=null`. Giao diện đếm ngược 120 giây. Backend chấp nhận
-  checkout trước `reservedUntil + 5 giây` để bù độ trễ mạng. Nhả chủ động có hiệu lực ngay.
+- `RESERVED` có `orderCode=null`. Đếm ngược theo `reservedUntil` và `serverTime`.
+  Checkout phải diễn ra trước cả `reservedUntil + 5 giây` và `sale_end_time`.
+  Nhả chủ động có hiệu lực ngay.
 - `PAYMENT_PROCESSING` có thêm `expiresAt, confirmUntil, phase`. Phiên tiếp tục
   tồn tại khi cổng chưa xác nhận kết quả. Không cộng gộp các đơn khác nhau.
 
@@ -248,7 +271,7 @@ Thông báo hợp lệ được xử lý, thông báo trùng hoặc mã đơn kh
 | 400 webhook | INVALID_WEBHOOK, INVALID_SIGNATURE, INVALID_PAYMENT, LINK_MISMATCH |
 | 401, 403 | AUTH_REQUIRED, TOKEN_INVALID, TOKEN_EXPIRED, FORBIDDEN |
 | 404 | ORDER_NOT_FOUND cho cả mã không tồn tại và khác chủ |
-| 409 | HOLD_CONFLICT, ZONE_PRICE_REQUIRED, SESSION_CONFLICT, CHECKOUT_CONFLICT, ORDER_CONFLICT, ORDER_CONFIRMING, CANNOT_CANCEL |
+| 409 | SALE_NOT_OPEN, SALE_CLOSED, HOLD_CONFLICT, ZONE_PRICE_REQUIRED, SESSION_CONFLICT, CHECKOUT_CONFLICT, ORDER_CONFLICT, ORDER_CONFIRMING, CANNOT_CANCEL |
 | 429 | STREAM_LIMIT |
 | 503 | PAYMENT_UNAVAILABLE |
 

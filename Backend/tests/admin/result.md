@@ -1,10 +1,10 @@
 # Kết quả kiểm thử Admin API
 
-**53/53 PASS** · 0 FAIL · 0 NOT RUN.
+**57/57 PASS** · 0 FAIL · 0 NOT RUN.
 
-- Thời điểm: 2026-12-24 22:55:09 (Asia/Ho_Chi_Minh).
+- Thời điểm: 2026-12-24 23:24:54 (Asia/Ho_Chi_Minh).
 - Runtime: v24.20.0; PostgreSQL local qua pg; setup: PASS; cleanup: PASS.
-- Commit nền: a2a455023065f70da17fe9e04e40de3fea7fa422; source SHA-256: ffd8339ca059669c3e9bd8cc87069325ce09d9a593724ff0963bb644d47fec6b.
+- Commit nền: e84e659833b5b66e6cc9e192a19497bea9461db9; source SHA-256: 5a4d029458e132acccd02d7977b25255d719f134bc7345a0408d2e242deebfa7.
 - File chạy: [api.test.js](api.test.js). Report được ghi lại sau mỗi lần chạy.
 
 ## Phạm vi và cách tính
@@ -70,6 +70,10 @@ Suite tự tạo DB ngẫu nhiên riêng, nạp types.sql/schema.sql và xóa DB
 | ADM-051 | Decimal gần MAX_SAFE_INTEGER không bị làm tròn trong ticket | 200; tiền cần thêm độ chính xác giữ string | HTTP 200 | PASS |
 | ADM-052 | Giá VND lẻ, khu trùng và sơ đồ thiếu | 400 khi tạo hoặc sửa, giữ nguyên giá và sơ đồ | HTTP 200, HTTP 400, HTTP 400, HTTP 400, HTTP 400, HTTP 400, HTTP 400, HTTP 400, HTTP 400, HTTP 400 | PASS |
 | ADM-053 | Gửi lại cấu hình khu khi tất cả vé còn trống | Giữ ID khi đổi thứ tự khu hoặc chỉ đổi một giá | HTTP 200, HTTP 200, HTTP 200, HTTP 400 | PASS |
+| ADM-054 | Tạo lịch có múi giờ, mở ngay hoặc hẹn giờ | Trả mốc UTC, trạng thái bán độc lập giờ diễn | HTTP 200, HTTP 200, HTTP 200 | PASS |
+| ADM-055 | Thiếu hạn đóng, sai múi giờ hoặc thứ tự hai mốc | 400, DB cũng từ chối khoảng rỗng, không tạo sự kiện | HTTP 400, HTTP 400, HTTP 400, HTTP 400, HTTP 400, HTTP 400, HTTP 400 | PASS |
+| ADM-056 | Sửa từng mốc theo lịch đang lưu | Giữ ID và giá, chặn khoảng sai, cho bỏ giờ mở, không cho xóa hạn đóng | HTTP 200, HTTP 400, HTTP 400, HTTP 400, HTTP 200, HTTP 200 | PASS |
+| ADM-057 | Hai yêu cầu sửa một mốc đồng thời | Một thành công, một bị chặn, không ghi khoảng đảo ngược | HTTP 200, HTTP 200, HTTP 400 | PASS |
 
 ## Chạy lại
 
