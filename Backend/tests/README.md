@@ -9,15 +9,27 @@ Các suite gửi HTTP thật và query PostgreSQL riêng, không mock service/re
 | Login | `bash Backend/tests/authen/login/run.sh` | [Login result](authen/login/result.md) |
 | Admin (7 endpoint) | `bash Backend/tests/admin/run.sh` | [Admin result](admin/result.md) |
 | Events (list/details) | `bash Backend/tests/events/run.sh` | [Events result](events/result.md) |
+| Booking (13 endpoint) | `bash Backend/tests/booking/run.sh` | [Booking result](booking/result.md) |
 
 Windows chạy run.cmd trong folder tương ứng. Cần Node.js 24+, npm, Git và Docker
 Desktop đang chạy. Script tự bật PostgreSQL, cài dependencies theo lockfile và
 lấy cổng/tài khoản local từ Compose; không cần nhập URL DB. Chỉ DB test ngẫu nhiên
 bị tạo/xóa, dữ liệu sell_ticket được giữ.
 
-Từ Backend/, `npm test` chạy bốn suite tuần tự; `npm run test:api:register`,
-`npm run test:api:login` `npm run test:api:events` hoặc `npm run test:api:admin` chạy riêng từng suite. Test không được chạy đồng thời
+Từ Backend/, `npm test` chạy năm suite tuần tự. Chạy riêng bằng `npm run test:api:register`,
+`npm run test:api:login`, `npm run test:api:events`, `npm run test:api:admin`
+hoặc `npm run test:api:booking`. Test không được chạy đồng thời
 khi mỗi suite đang tự npm ci vào cùng thư mục dependencies.
+
+Booking dùng JWT từ login và SDK payOS với khóa test sinh ngẫu nhiên. Chỉ các
+lệnh tạo, tra và hủy link được giả lập. Không cần khóa thật. Nếu đã cài dependencies,
+có thể dùng `TEST_ADMIN_DATABASE_URL` trỏ tới DB `postgres` trên loopback,
+không có query string, với quyền tạo và xóa DB tạm.
+
+Suite booking kiểm tra thời gian giữ vé 120 giây, QR 300 giây và xác nhận
+60 giây, cả lúc nhận webhook muộn và khi khôi phục phiên. Các ca hết hạn dịch
+mốc thời gian trong DB tạm để kiểm tra ngay, giữ nguyên cấu hình ứng dụng.
+Đơn cũ thiếu `payment_info.confirmSeconds` vẫn được đối soát theo mốc 30 giây.
 
 Nếu chuẩn bị môi trường thất bại trước khi test chạy, report vẫn là kết quả cũ;
 xem thời điểm và source fingerprint trong result.md. Chạy lại sau khi đổi code

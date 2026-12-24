@@ -12,6 +12,19 @@ Base URL: `http://127.0.0.1:3000`. Chạy Docker theo
 | `POST` | `/api/auth/login` | Không | [Đăng nhập](auth.md#post-login), nhận JWT và thông tin user. |
 | `GET` | `/api/events` | Không | [Danh sách sự kiện](events.md#get-apievents). |
 | `GET` | `/api/events/:eventId/details` | Không | [Ghế hoặc zone](events.md#get-apieventseventiddetails). |
+| `GET` | `/api/seats/my-active-session` | JWT | [Khôi phục phiên](booking.md). |
+| `POST` | `/api/seats/reserve` | CUSTOMER | [Giữ ghế](booking.md). |
+| `POST` | `/api/seats/confirm-partial-hold` | CUSTOMER | [Xác nhận phần còn lại](booking.md). |
+| `POST` | `/api/seats/reserve-zone` | CUSTOMER | [Giữ vé theo khu](booking.md). |
+| `POST` | `/api/seats/start-checkout` | CUSTOMER | [Tạo đơn và QR](booking.md). |
+| `POST` | `/api/seats/release` | JWT | [Nhả ghế hoặc hủy theo mã](booking.md). |
+| `GET` | `/api/orders/my-history` | JWT | [Lịch sử của tôi](booking.md). |
+| `GET` | `/api/orders/:orderCode/payment` | JWT | [Chi tiết và QR](booking.md). |
+| `GET` | `/api/orders/:orderCode/status` | JWT | [Đối soát](booking.md). |
+| `GET` | `/api/orders/:orderCode/events` | JWT | [SSE trạng thái đơn](booking.md). |
+| `POST` | `/api/orders/:orderCode/cancel` | JWT | [Hủy đơn](booking.md). |
+| `GET` | `/api/payos-webhook` | Không | [Kiểm tra route](booking.md). |
+| `POST` | `/api/payos-webhook` | Chữ ký payOS | [Xử lý giao dịch](../libraries/payos.md). |
 | `GET` | `/api/admin/tickets` | ADMIN | [Vé và order](admin.md). |
 | `GET` | `/api/admin/refunds` | ADMIN | [Danh sách hoàn tiền](admin.md). |
 | `POST` | `/api/admin/orders/:orderCode/confirm-refund` | ADMIN | [Xác nhận đã hoàn tiền](admin.md). |
@@ -26,7 +39,7 @@ và role ADMIN hiện tại trong DB.
 
 ## Response chung
 
-Mọi API dùng response helper để trả bốn field:
+Response JSON dùng helper chung với bốn field. Kết nối SSE thành công dùng `text/event-stream`.
 
 ```json
 {

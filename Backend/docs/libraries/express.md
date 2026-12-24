@@ -10,6 +10,8 @@ app khỏi entrypoint để có thể test HTTP không cần chạy cổng 3000.
 - [auth.routes.js](../../src/routes/auth.routes.js): ghép endpoint và middleware.
 - [event.routes.js](../../src/routes/event.routes.js): hai endpoint public list/details.
 - [admin.routes.js](../../src/routes/admin.routes.js): 7 endpoint ADMIN, bảo vệ bằng [auth.middleware.js](../../src/middlewares/auth.middleware.js).
+- [seat.routes.js](../../src/routes/seat.routes.js) và [order.routes.js](../../src/routes/order.routes.js) dùng JWT cho phiên, thanh toán và SSE.
+- [payment.routes.js](../../src/routes/payment.routes.js) nhận webhook có chữ ký từ payOS và hỗ trợ kiểm tra URL.
 - [error.middleware.js](../../src/middlewares/error.middleware.js): xử lý lỗi chung.
 
 ## Cấu hình hiện tại

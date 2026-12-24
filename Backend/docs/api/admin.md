@@ -79,6 +79,8 @@ Chỉ lấy `REFUND_PENDING` và `REFUNDED`, pending trước rồi mới nhất
 - `refundBank`: ngân hàng hiện tại của khách hoặc `null`.
 - `refundBankError`: lý do admin báo sai tài khoản hoặc `null`.
 - `refundSnapshot`: snapshot hoàn tiền đã đóng băng hoặc `null`.
+- `expiresAt` và `confirmUntil` cùng mốc với [lịch sử đặt vé](booking.md#thời-hạn-đặt-vé).
+  Đơn mới có 60 giây xác nhận sau hạn QR. Đơn cũ chưa lưu thời gian xác nhận giữ 30 giây.
 - `customerName`, `customerEmail` khi có.
 
 ```json
@@ -101,6 +103,8 @@ Chỉ lấy `REFUND_PENDING` và `REFUNDED`, pending trước rồi mới nhất
       "orderCode": 100000001,
       "totalAmount": "400000",
       "status": "REFUND_PENDING",
+      "expiresAt": "2026-12-24T13:05:10.000Z",
+      "confirmUntil": "2026-12-24T13:06:10.000Z",
       "phase": "FINAL",
       "items": []
     }

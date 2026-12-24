@@ -15,6 +15,12 @@ const errorHandler = (error, req, res, next) => {
     return errorResponse(res, 'Dữ liệu gửi lên quá lớn.', 413, { code: 'PAYLOAD_TOO_LARGE' });
   }
 
+  if (error.statusCode === 503 && error.code === 'PAYMENT_UNAVAILABLE') {
+    const data = { code: error.code };
+    if (req.user && error.orderCode) data.orderCode = error.orderCode;
+    return errorResponse(res, error.message, 503, data);
+  }
+
   if (error.statusCode && error.code && error.statusCode < 500) {
     const data = { code: error.code };
     if (error.details) {

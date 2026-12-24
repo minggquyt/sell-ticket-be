@@ -32,6 +32,9 @@ hết hạn TOKEN_EXPIRED, token lỗi TOKEN_INVALID; thiếu quyền ADMIN tr�
 expiry, user bị xóa và admin bị hạ quyền. Refresh/logout chưa triển khai.
 `jwt.decode` chỉ đọc payload, không xác thực token.
 
+[Booking](../api/booking.md) dùng cùng middleware JWT. [requireCustomer](../../src/middlewares/customer.middleware.js)
+kiểm tra quyền tạo phiên và checkout. Các truy vấn đơn dùng ID chủ sở hữu từ DB.
+
 Thay secret làm token ký bằng key cũ không còn hợp lệ với key mới; thay TTL chỉ
 tác động token phát hành sau đó. Không ghi token/secret vào log hoặc source.
 

@@ -121,6 +121,10 @@ Compose mount cả `Backend/`, còn nodemon chỉ theo dõi `src/`.
 Nếu có `Backend/.env`, dotenv có thể đọc file đó trong dev; biến đã đặt trong
 Compose (như `NODE_ENV`, `DATABASE_URL`, `DATABASE_SSL`) được ưu tiên. Sửa `.env`
 cần restart backend. File `.env` vẫn bị loại khỏi image production.
+
+Compose đọc `FRONTEND_ORIGIN` và ba biến `PAYOS_*` từ `infra/.env` hoặc shell.
+Mặc định khóa để trống, checkout trả 503. Xem [cấu hình payOS](../Backend/docs/libraries/payos.md)
+để bật cho một kênh riêng. Bộ test booking chạy được khi không có khóa thật.
 Nếu sửa biến môi trường trong `compose.yaml`, chạy lại `up -d` để áp dụng.
 
 ## 5. Truy vấn và quản lý database

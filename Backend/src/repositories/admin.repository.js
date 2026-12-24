@@ -16,7 +16,7 @@ const listTickets = () => {
 const listRefunds = () => {
   return pool.query(
     `SELECT o.order_code, o.total_amount, o.status AS order_status, o.created_at, o.expires_at,
-            o.refund_bank_error, o.refund_snapshot,
+            o.payment_info->'confirmSeconds' AS confirm_seconds, o.refund_bank_error, o.refund_snapshot,
             u.full_name AS customer_name, u.email AS customer_email, u.bank_bin,
             u.bank_short_name, u.bank_name, u.bank_logo, u.bank_account_no, u.bank_account_name,
             e.id AS event_id, e.title AS event_title, e.event_type, e.start_time AS event_start_time, e.location,

@@ -6,6 +6,8 @@
 | Đăng ký trực tiếp chưa OTP | [Authentication](api/auth.md) |
 | Quản trị vé, hoàn tiền và sự kiện | [Admin API](api/admin.md) |
 | Danh sách sự kiện, ghế và zone | [Events API](api/events.md) |
+| Giữ vé, checkout, đơn hàng và SSE | [Booking API](api/booking.md) |
+| Cấu hình cổng và kiểm tra đơn treo | [payOS](libraries/payos.md) |
 | Thư viện, file sử dụng và cách chỉnh cấu hình | [Libraries](libraries/README.md) |
 | Test case và kết quả kiểm chứng API | [Kiểm thử backend](../tests/README.md) |
 | Kiến trúc, naming, branch/commit/PR | [Quy định .claude](../.claude/CLAUDE.md) |

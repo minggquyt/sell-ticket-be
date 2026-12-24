@@ -22,6 +22,14 @@ Windows. Docker local có secret JWT development; khi chạy Node trực tiếp 
 Xem [Events API](docs/api/events.md), [test case và kết quả](tests/events/result.md).
 Chạy `bash Backend/tests/events/run.sh` từ root hoặc run.cmd trong folder đó.
 
+## Đặt vé và thanh toán
+
+[Booking API](docs/api/booking.md) gồm giữ ghế, mua theo khu, đơn hàng, QR và SSE.
+Giữ vé 2 phút. Từ lúc tạo đơn, khách có 5 phút để thanh toán. Hệ thống dành
+thêm 1 phút để xác minh giao dịch đúng hạn nếu chưa có kết quả.
+Xem [cấu hình payOS](docs/libraries/payos.md) trước khi triển khai. Có thể chạy
+`npm run test:api:booking` trong Backend mà không cần tài khoản payOS.
+
 ## Docker local
 
 Dockerfile có stage `development` chạy nodemon và stage `production` dùng
