@@ -32,21 +32,25 @@ sell-ticket/
 │   ├── types.sql
 │   ├── schema.sql
 │   └── docs/queries.md
+├── migrations/
+│   └── 001_seat_held_price.sql
 ├── infra/
 │   ├── compose.yaml
 │   └── README.md
 └── README.md
 ```
 
-Hiện chưa có thư mục frontend, migration nâng cấp hoặc seed. Khi tạo volume lần
-đầu, PostgreSQL tự chạy `types.sql` rồi `schema.sql` để tạo 10 bảng, chưa có dữ
+**DB đã có từ trước** cần [nâng cấp giá giữ](../Database/README.md#nâng-cấp-giá-giữ)
+trước khi chạy backend mới. Docker không tự chạy các file trong `migrations/`.
+
+Khi tạo volume lần đầu, PostgreSQL tự chạy `types.sql` rồi `schema.sql` để tạo 10 bảng, chưa có dữ
 liệu mẫu. Backend có `GET /health` và `POST /api/auth/register` để đăng ký trực tiếp,
 chưa dùng email OTP. Xem [tài liệu API đăng ký](../Backend/docs/api/auth.md).
 
 ## 2. Chuẩn bị
 
 - Cài và mở Docker Desktop, dùng Linux containers và Docker Compose v2.
-- Lấy đủ `Backend/`, `Database/` và `infra/`, giữ cấu trúc ba thư mục ngang hàng.
+- Lấy đủ `Backend/`, `Database/`, `migrations/` và `infra/`, giữ các thư mục ngang hàng.
 - Mở terminal tại thư mục `sell-ticket/`. Các lệnh Docker bên dưới chạy từ đây.
 
 Kiểm tra Docker đã sẵn sàng:

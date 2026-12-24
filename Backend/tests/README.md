@@ -31,6 +31,13 @@ Suite booking kiểm tra thời gian giữ vé 120 giây, QR 300 giây và xác 
 mốc thời gian trong DB tạm để kiểm tra ngay, giữ nguyên cấu hình ứng dụng.
 Đơn cũ thiếu `payment_info.confirmSeconds` vẫn được đối soát theo mốc 30 giây.
 
+Các ca [Admin](admin/result.md) kiểm tra giữ ID khi sửa giá, sửa thông tin sự kiện
+và chặn thay sơ đồ khi còn vé hoặc đơn liên quan. Các ca [Booking](booking/result.md)
+gọi cả API Admin để đổi giá lúc giữ và checkout, kiểm tra giá qua QR, nhả vé,
+hủy, hết hạn, lỗi cổng, bán lại và hoàn tiền. BUY-057 mô phỏng schema trước khi
+thêm `held_price` và chạy [migration](../../migrations/001_seat_held_price.sql)
+hai lần trong DB tạm.
+
 Nếu chuẩn bị môi trường thất bại trước khi test chạy, report vẫn là kết quả cũ;
 xem thời điểm và source fingerprint trong result.md. Chạy lại sau khi đổi code
 để cập nhật. Test email quota bật trust proxy loopback riêng trong test harness;

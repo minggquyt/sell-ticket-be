@@ -29,7 +29,7 @@ const buildSeats = ({ metadata, seatConfig, zoneConfigs }) => {
   const seats = [];
   if (metadata.event_type === 'SEAT_BASED' && seatConfig) {
     const rows = seatConfig.rowsCount || 1;
-    const perRow = seatConfig.seatsPerRow || Math.ceil((seatConfig.totalSeats || 12) / rows);
+    const perRow = seatConfig.seatsPerRow || Math.ceil(seatConfig.totalSeats / rows);
     for (let row = 0; row < rows; row += 1) {
       for (let seat = 1; seat <= perRow; seat += 1) {
         seats.push({ number: `${String.fromCharCode(65 + row)}${seat}`, zone: 'STANDARD', price: seatConfig.price || 200000 });
@@ -38,7 +38,7 @@ const buildSeats = ({ metadata, seatConfig, zoneConfigs }) => {
   } else if (metadata.event_type === 'ZONE_BASED' && zoneConfigs) {
     for (const zone of zoneConfigs) {
       const name = zone.zoneName.toUpperCase();
-      for (let seat = 1; seat <= (zone.count || 10); seat += 1) {
+      for (let seat = 1; seat <= zone.count; seat += 1) {
         seats.push({ number: `${name}-${String(seat).padStart(2, '0')}`, zone: name, price: zone.price || 200000 });
       }
     }
@@ -63,24 +63,68 @@ const createEvent = async (input) => {
     return event;
   }));
 };
+const sameLayout = (seats, layout, seatConfig, zoneConfigs) => {
+  if (layout.length !== seats.length) return false;
+  if (seatConfig) {
+    // A total without row dimensions does not ask to renumber existing seats.
+    if (!seatConfig.rowsCount && !seatConfig.seatsPerRow) return true;
+    const numbers = new Set(seats.map((seat) => seat.seat_number));
+    return layout.every((seat) => numbers.has(seat.number));
+  }
+  const counts = new Map();
+  for (const seat of seats) {
+    const name = seat.zone_name?.toUpperCase();
+    counts.set(name, (counts.get(name) || 0) + 1);
+  }
+  return zoneConfigs.every((zone) => counts.get(zone.zoneName.toUpperCase()) === zone.count);
+};
+
+const updateInventory = async (client, current, { metadata, seatConfig, zoneConfigs }) => {
+  const type = metadata.event_type ?? current.event_type;
+  const changingType = type !== current.event_type;
+  if (!changingType && !seatConfig && !zoneConfigs) return;
+  if (Boolean(seatConfig) !== (type === 'SEAT_BASED') || Boolean(zoneConfigs) !== (type === 'ZONE_BASED')) {
+    throw badRequest('Cấu hình ghế hoặc khu không khớp loại sự kiện.');
+  }
+  const hasLayout = seatConfig?.totalSeats !== undefined || zoneConfigs?.[0].count !== undefined;
+  if (changingType && !hasLayout) throw badRequest('Cần đủ sơ đồ khi đổi loại sự kiện.');
+
+  const seats = (await repository.lockSeats(client, current.id)).rows;
+  if (hasLayout) {
+    const layout = buildSeats({ metadata: { event_type: type }, seatConfig, zoneConfigs });
+    if (changingType || !sameLayout(seats, layout, seatConfig, zoneConfigs)) {
+      if (seats.some((seat) => seat.status !== 'AVAILABLE')) {
+        throw badRequest('Không thể đổi sơ đồ khi có vé đang giữ, chờ thanh toán hoặc đã bán.');
+      }
+      // The order_items FK also protects released seats that have order history.
+      await repository.deleteSeats(client, current.id);
+      await repository.insertSeats(client, current.id, layout);
+      return;
+    }
+  } else if (!seats.length) {
+    throw badRequest('Sự kiện chưa có ghế để đổi giá.');
+  } else if (zoneConfigs) {
+    const names = new Set(seats.map((seat) => seat.zone_name?.toUpperCase()));
+    if (zoneConfigs.some((zone) => !names.has(zone.zoneName.toUpperCase()))) throw badRequest('Khu cần đổi giá không tồn tại.');
+  }
+
+  if (seatConfig?.price === 0 || zoneConfigs?.some((zone) => zone.price === 0)) {
+    throw badRequest('Giá bán mới phải là số nguyên VND lớn hơn 0.');
+  }
+  if (seatConfig) {
+    await repository.updateSeatPrice(client, current.id, seatConfig.price);
+  } else {
+    for (const zone of zoneConfigs) await repository.updateZonePrice(client, current.id, zone.zoneName, zone.price);
+  }
+};
+
 const updateEvent = async (eventId, input) => {
   return eventOperation(() => withTransaction(async (client) => {
     const current = (await repository.lockEvent(client, eventId)).rows[0];
     if (!current) throw badRequest('Sự kiện không tồn tại.');
-    const seats = (await repository.lockSeats(client, eventId)).rows;
-    const event = Object.keys(input.metadata).length
+    await updateInventory(client, current, input);
+    return Object.keys(input.metadata).length
       ? (await repository.updateEvent(client, eventId, input.metadata)).rows[0] : current;
-    if (!seats.some((seat) => seat.status !== 'AVAILABLE')) {
-      // Compatibility with the supplied contract: metadata-only updates also clear inventory.
-      await repository.deleteSeats(client, eventId);
-      const replacements = buildSeats(input);
-      if (replacements.length) await repository.insertSeats(client, eventId, replacements);
-    } else if (input.metadata.event_type === 'SEAT_BASED' && input.seatConfig?.price) {
-      await repository.updateSeatPrice(client, eventId, input.seatConfig.price);
-    } else if (input.metadata.event_type === 'ZONE_BASED' && input.zoneConfigs) {
-      for (const zone of input.zoneConfigs) await repository.updateZonePrice(client, eventId, zone.zoneName, zone.price);
-    }
-    return event;
   }));
 };
 const deleteEvent = async (eventId) => {

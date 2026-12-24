@@ -70,7 +70,9 @@ const createEvent = (client, data) => {
   );
 };
 const lockEvent = (client, eventId) => client.query('SELECT * FROM public.events WHERE id = $1 FOR UPDATE', [eventId]);
-const lockSeats = (client, eventId) => client.query('SELECT id, status FROM public.seats WHERE event_id = $1 ORDER BY id FOR UPDATE', [eventId]);
+const lockSeats = (client, eventId) => client.query(
+  'SELECT seat_number, zone_name, status FROM public.seats WHERE event_id = $1 ORDER BY id FOR UPDATE', [eventId],
+);
 
 // Column names come exclusively from this allowlist, never directly from request keys.
 const updateEvent = (client, eventId, data) => {
@@ -91,10 +93,10 @@ const insertSeats = (client, eventId, seats) => {
 };
 const deleteSeats = (client, eventId) => client.query('DELETE FROM public.seats WHERE event_id = $1', [eventId]);
 const updateSeatPrice = (client, eventId, price) => client.query(
-  "UPDATE public.seats SET price = $2 WHERE event_id = $1 AND status = 'AVAILABLE'", [eventId, price],
+  "UPDATE public.seats SET price = $2 WHERE event_id = $1 AND status <> 'SOLD'", [eventId, price],
 );
 const updateZonePrice = (client, eventId, zoneName, price) => client.query(
-  "UPDATE public.seats SET price = $3 WHERE event_id = $1 AND upper(zone_name) = upper($2) AND status = 'AVAILABLE'",
+  "UPDATE public.seats SET price = $3 WHERE event_id = $1 AND upper(zone_name) = upper($2) AND status <> 'SOLD'",
   [eventId, zoneName, price],
 );
 const deleteEvent = (eventId) => pool.query('DELETE FROM public.events WHERE id = $1 RETURNING id', [eventId]);

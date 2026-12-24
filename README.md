@@ -6,6 +6,9 @@ email OTP. Login đã có JWT; Admin API đã có quản trị vé, hoàn tiền
 
 ## Chạy nhanh lần đầu
 
+Nếu đã có DB từ trước khi thêm `seats.held_price`, xem
+[hướng dẫn nâng cấp giá giữ](Database/README.md#nâng-cấp-giá-giữ) trước khi chạy backend mới.
+
 Cài Git, cài và mở Docker Desktop, sau đó:
 
 ```bash
@@ -52,6 +55,7 @@ sell-ticket/
 │   ├── schema.sql
 │   ├── README.md
 │   └── docs/queries.md    # psql và SELECT/JOIN
+├── migrations/           # Nâng cấp DB có sẵn
 ├── infra/
 │   ├── compose.yaml       # Chạy backend + PostgreSQL
 │   └── README.md          # Startup, Docker và deploy

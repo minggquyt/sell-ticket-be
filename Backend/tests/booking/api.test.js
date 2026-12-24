@@ -114,6 +114,7 @@ let server;
 let base;
 let actual;
 let ids;
+let seatEvent;
 let zone;
 let sweep;
 
@@ -138,9 +139,9 @@ const fakeCancel = async (id) => {
   return structuredClone(link);
 };
 
-const call = async (route, body, who = 'a') => {
+const call = async (route, body, who = 'a', method = body === undefined ? 'GET' : 'POST') => {
   const response = await fetch(`${base}/api/${route}`, {
-    method: body === undefined ? 'GET' : 'POST',
+    method,
     headers: { 'Content-Type': 'application/json', ...(who ? { Authorization: `Bearer ${tokens[who]}` } : {}) },
     body: JSON.stringify(body), signal: AbortSignal.timeout(5000),
   });
@@ -190,6 +191,7 @@ const seed = async () => {
   payos.paymentRequests.cancel = fakeCancel;
   await pool.query('TRUNCATE order_items, seats, orders, events');
   const event = (await pool.query(`INSERT INTO events(title,start_time) VALUES ('Concert', now()+interval '1 day') RETURNING id`)).rows[0];
+  seatEvent = event.id;
   ids = (await pool.query(`INSERT INTO seats(event_id,seat_number,price)
     SELECT $1,'A'||i,12000 FROM generate_series(1,5) i RETURNING id`, [event.id])).rows.map((s) => s.id);
   zone = (await pool.query(`INSERT INTO events(title,start_time,event_type)
@@ -218,6 +220,9 @@ const hold = (seatIds = ids.slice(0, 2), who) => call('seats/reserve', { seatIds
 const checkout = (seatIds = ids.slice(0, 2), who) => call('seats/start-checkout', { seatIds, totalAmount: 1,
   returnUrl: 'https://untrusted.test', cancelUrl: 'https://untrusted.test' }, who);
 const active = (who) => call('seats/my-active-session', undefined, who);
+const setSeatPrice = (price) => call(`admin/events/${seatEvent}`, { seatConfig: { price } }, 'admin', 'PUT');
+const setVipPrice = (price) => call(`admin/events/${zone}`, { zoneConfigs: [{ zoneName: 'vip', price }] }, 'admin', 'PUT');
+const holdVip = (quantity, who) => call('seats/reserve-zone', { eventId: zone, zones: [{ zoneName: 'VIP', quantity }] }, who);
 const start = async (who = 'a') => {
   ok(await hold(undefined, who));
   return ok(await checkout(undefined, who));
@@ -423,8 +428,8 @@ check('Hai checkout khi cổng đang xử lý', 'Một link, không giữ khóa 
 
 check('Giá tiền không nguyên hoặc vượt giới hạn', 'Không làm tròn hoặc tạo QR', async () => {
   ok(await hold());
-  for (const price of ['12000.50', '0', '-1', '9007199254740991', '9007199254740990.25']) {
-    await query('UPDATE seats SET price=$1', [price]);
+  for (const price of ['12000.50', '0', '-1', '9007199254740991', '9007199254740990.25', null]) {
+    await query("UPDATE seats SET held_price=$1 WHERE status='RESERVED'", [price]);
     fail(await checkout(), 400, 'INVALID_PRICE');
   }
   assert.equal(creates.length, 0);
@@ -595,15 +600,21 @@ check('CONFIRMING và hủy qua hai đường', 'Ẩn QR, 409, chưa nhả sau 4
 
 check('Hủy theo mã qua release và tiền về sau khi bán lại', 'Chờ hoàn, bảo toàn ghế của người mua mới', async () => {
   const first = await start();
+  ok(await setSeatPrice(20000));
   const released = ok(await call('seats/release', { orderCode: String(first.orderCode), seatIds: [] }));
   assert.equal(released.length, 2);
   assert.equal(released[0].current_order_code, first.orderCode);
   assert.equal((await row(first.orderCode)).status, 'CANCELLED');
   const second = await start('b');
   assert.notEqual(second.orderCode, first.orderCode);
+  assert.equal(first.totalAmount, 24000);
+  assert.equal(second.totalAmount, 40000);
   ok(await webhook(await signed(second)));
   ok(await webhook(await signed(first)));
   assert.equal((await row(first.orderCode)).status, 'REFUND_PENDING');
+  const [refund] = ok(await call('admin/refunds', undefined, 'admin'));
+  assert.equal(refund.totalAmount, '24000');
+  assert.deepEqual(refund.items.map((s) => s.price), [12000, 12000]);
   assert.equal((await row(second.orderCode)).status, 'SUCCESS');
   assert.deepEqual((await state()).slice(0, 2), ['SOLD', 'SOLD']);
 });
@@ -644,12 +655,14 @@ check('Mất một ghế trước khi tiền vào', 'Không bán dở hoặc ch�
 
 check('Hai worker cùng xử lý đơn quá hạn', 'Một lookup và EXPIRED khi không có tiền', async () => {
   const { orderCode } = await start();
+  ok(await setSeatPrice(30000));
   await due(orderCode);
   await Promise.all([sweep(payos), sweep(payos)]);
   assert.deepEqual(gets, [orderCode]);
   assert.equal((await row(orderCode)).status, 'EXPIRED');
   assert.equal(links.get(orderCode).status, 'CANCELLED');
   assert.deepEqual((await state()).slice(0, 2), ['AVAILABLE', 'AVAILABLE']);
+  assert.equal((await start('b')).totalAmount, 60000);
 });
 
 check('Mất webhook, cổng có tiền trước hạn', 'Đối soát cuối bán đúng ghế', async () => {
@@ -886,6 +899,173 @@ check('Đối soát trong phút xác nhận', 'Giữ ghế khi cổng báo đã 
   ok(await webhook(await signed(order, { transactionDateTime: new Date(+expires - 1000).toISOString() })));
   assert.equal((await row(orderCode)).status, 'SUCCESS');
   assert.deepEqual((await state()).slice(0, 2), ['SOLD', 'SOLD']);
+});
+
+check('VIP 80.000 tăng lên 100.000 rồi nhả vé', 'Khách mới mua lại cả hai vé đúng 200.000, không trộn giá', async () => {
+  const festival = ok(await call('admin/events', {
+    title: 'Festival VIP', location: 'Hà Nội', event_type: 'ZONE_BASED',
+    zoneConfigs: [{ zoneName: 'VIP', count: 60, price: 80000 }],
+  }, 'admin'));
+  zone = festival.id;
+  const first = ok(await holdVip(1));
+  assert.equal(first.seats[0].price, '80000');
+  ok(await setVipPrice(100000));
+  const zones = ok(await call(`events/${zone}/details?type=ZONE_BASED`, undefined, null));
+  assert.deepEqual(zones.filter((z) => z.zone_name === 'VIP'), [
+    { zone_name: 'VIP', price: '100000', available_count: '59', total_count: '60' },
+  ]);
+  const otherEvent = await query("SELECT price FROM seats WHERE seat_number='V1'");
+  assert.deepEqual(otherEvent, [{ price: '25000' }]);
+  assert.equal(ok(await active()).totalAmount, 80000);
+  ok(await call('seats/release', { seatIds: [] }));
+  const [released] = await query('SELECT price,held_price FROM seats WHERE id=$1', first.seatIds);
+  assert.deepEqual(released, { price: '100000', held_price: null });
+  const next = ok(await holdVip(2, 'b'));
+  assert.ok(next.seatIds.includes(first.seatIds[0]));
+  assert.deepEqual(next.seats.map((s) => s.price), ['100000', '100000']);
+  const order = ok(await checkout(next.seatIds, 'b'));
+  assert.equal(order.totalAmount, 200000);
+  assert.equal(creates[0].amount, 200000);
+});
+
+check('Tất cả vé VIP đang giữ, tăng rồi giảm giá', 'Giữ giá đến khi hủy đơn, lần giữ kế tiếp lấy giá mới nhất', async () => {
+  const first = ok(await holdVip(2));
+  ok(await setVipPrice(70000));
+  ok(await setVipPrice(18000));
+  const session = ok(await active());
+  assert.equal(session.totalAmount, 50000);
+  assert.deepEqual(session.seats.map((s) => s.price), [25000, 25000]);
+  const order = ok(await checkout(first.seatIds));
+  assert.equal(order.paymentInfo.amount, 50000);
+  ok(await setVipPrice(30000));
+  const rows = await query('SELECT price,held_price FROM seats WHERE current_order_code=$1', [order.orderCode]);
+  assert.equal(rows.length, 2);
+  assert.ok(rows.every((s) => s.price === '30000' && s.held_price === null));
+  assert.equal(ok(await active()).totalAmount, 50000);
+  const retry = ok(await checkout(first.seatIds));
+  assert.equal(retry.orderCode, order.orderCode);
+  assert.deepEqual(retry.paymentInfo, order.paymentInfo);
+  assert.equal(creates.length, 1);
+  ok(await cancel(order.orderCode));
+  const second = ok(await holdVip(2, 'b'));
+  assert.equal(ok(await checkout(second.seatIds, 'b')).totalAmount, 60000);
+  const [history] = ok(await call('orders/my-history'));
+  assert.equal(history.totalAmount, '50000');
+  assert.deepEqual(history.items.map((s) => s.price), [25000, 25000]);
+});
+
+check('Nhả một phần rồi hai khách checkout', 'Ghế còn giữ theo giá cũ, ghế nhả theo giá mới, lịch sử đúng khi bán', async () => {
+  ok(await hold());
+  ok(await setSeatPrice(15000));
+  ok(await call('seats/release', { seatIds: [ids[0]] }));
+  const details = ok(await call(`events/${seatEvent}/details`, undefined, null));
+  assert.ok(details.every((s) => s.price === '15000' && !('held_price' in s)));
+  assert.equal(ok(await active()).totalAmount, 12000);
+  const next = ok(await hold([ids[0]], 'b'));
+  assert.equal(next.seats[0].price, '15000');
+  const firstOrder = ok(await checkout([ids[1]]));
+  assert.equal(firstOrder.totalAmount, 12000);
+  assert.equal(ok(await checkout(next.seatIds, 'b')).totalAmount, 15000);
+  ok(await setSeatPrice(8000));
+  ok(await webhook(await signed(firstOrder)));
+  ok(await setSeatPrice(20000));
+  const [sold] = await query('SELECT status,price,held_price FROM seats WHERE id=$1', [ids[1]]);
+  assert.deepEqual(sold, { status: 'SOLD', price: '8000', held_price: null });
+  const [history] = ok(await call('orders/my-history'));
+  assert.equal(history.status, 'SUCCESS');
+  assert.equal(history.items[0].price, 12000);
+});
+
+check('Đổi giá trước và sau khi xác nhận giữ một phần', 'Chỉ chốt giá khi xác nhận thành công', async () => {
+  ok(await hold([ids[0]], 'b'));
+  const partial = fail(await hold(), 200, 'PARTIAL_AVAILABILITY');
+  ok(await setSeatPrice(22000));
+  const held = ok(await call('seats/confirm-partial-hold', { confirmSeatIds: partial.availableSeatIds }));
+  assert.equal(held.seats[0].price, '22000');
+  ok(await setSeatPrice(23000));
+  assert.equal(ok(await checkout(held.seatIds)).totalAmount, 22000);
+  assert.equal(ok(await checkout([ids[0]], 'b')).totalAmount, 12000);
+});
+
+check('Giữ lại trước và sau job dọn ghế', 'Ghi đè giá phiên cũ khi nhận trực tiếp, job chỉ xóa giá đã hết hạn', async () => {
+  ok(await hold());
+  ok(await setSeatPrice(17000));
+  await query("UPDATE seats SET reserved_until=now()-interval '6 seconds' WHERE status='RESERVED'");
+  assert.equal(ok(await hold([ids[0]], 'b')).seats[0].price, '17000');
+  await sweep(payos);
+  const rows = await query('SELECT price,held_price FROM seats WHERE id=ANY($1) ORDER BY seat_number', [ids.slice(0, 2)]);
+  assert.deepEqual(rows, [{ price: '17000', held_price: '17000' }, { price: '17000', held_price: null }]);
+  assert.equal(ok(await hold([ids[1]])).seats[0].price, '17000');
+});
+
+check('Giữ lại cả khu đã hết hạn trước job', 'Phiên mới nhận giá vừa giảm, phiên cũ không thể checkout hoặc nhả thay', async () => {
+  const first = ok(await holdVip(2));
+  ok(await setVipPrice(19000));
+  await query("UPDATE seats SET reserved_until=now()-interval '6 seconds' WHERE status='RESERVED'");
+  const second = ok(await holdVip(2, 'b'));
+  fail(await checkout(first.seatIds), 400, 'INVALID_HOLD');
+  assert.deepEqual(ok(await call('seats/release', { seatIds: first.seatIds })), []);
+  assert.equal(ok(await checkout(second.seatIds, 'b')).totalAmount, 38000);
+});
+
+check('Tên khu có hai giá chưa bán', '409 kể cả mua một, không giữ dở khu khác, bỏ qua giá SOLD', async () => {
+  await query("UPDATE seats SET price=99000 WHERE seat_number='V1'");
+  fail(await holdVip(1), 409, 'ZONE_PRICE_REQUIRED');
+  fail(await call('seats/reserve-zone', { eventId: zone, zones: [
+    { zoneName: 'REGULAR', quantity: 1 }, { zoneName: 'VIP', quantity: 2 },
+  ] }), 409, 'ZONE_PRICE_REQUIRED');
+  assert.equal(ok(await active()), null);
+  await query("UPDATE seats SET status='SOLD' WHERE seat_number='V1'");
+  assert.equal(ok(await holdVip(1)).seats[0].price, '25000');
+});
+
+check('Đổi giá lúc cổng lỗi', 'Timeout vẫn giữ đúng đơn, FAILED mới trả ghế theo giá mới', async () => {
+  const order = await start();
+  ok(await setSeatPrice(18000));
+  payos.paymentRequests.get = async () => { throw new Error('timeout'); };
+  fail(await cancel(order.orderCode), 503, 'PAYMENT_UNAVAILABLE');
+  fail(await hold(undefined, 'b'), 400, 'ALL_SEATS_TAKEN');
+  assert.equal(ok(await checkout()).paymentInfo.amount, 24000);
+  payos.paymentRequests.get = fakeGet;
+  links.get(order.orderCode).status = 'FAILED';
+  assert.equal(ok(await status(order.orderCode, 'payment?sync=1')).status, 'FAILED');
+  assert.equal((await start('b')).totalAmount, 36000);
+});
+
+check('Admin đổi giá đồng thời với giữ ghế và checkout', 'Không trộn giá, tổng giữ, QR và từng dòng đơn khớp nhau', async () => {
+  const selected = ids.slice(0, 4);
+  const [holdResponse, update] = await Promise.all([hold(selected), setSeatPrice(24000)]);
+  ok(update);
+  const held = ok(holdResponse);
+  const price = Number(held.seats[0].price);
+  assert.ok([12000, 24000].includes(price));
+  assert.ok(held.seats.every((s) => Number(s.price) === price));
+  const [payment, decrease] = await Promise.all([checkout(selected), setSeatPrice(9000)]);
+  ok(decrease);
+  const order = ok(payment);
+  assert.equal(order.totalAmount, 4 * price);
+  assert.equal(creates[0].amount, order.totalAmount);
+  const items = await query(`SELECT oi.price, s.price AS current_price, s.held_price FROM order_items oi
+    JOIN seats s ON s.id=oi.seat_id WHERE oi.order_code=$1`, [order.orderCode]);
+  assert.equal(items.length, 4);
+  assert.ok(items.every((s) => Number(s.price) === price && s.current_price === '9000' && s.held_price === null));
+});
+
+check('Nâng cấp DB có phiên cũ', 'Migration chốt giá RESERVED đúng một lần và bảo toàn đơn đã tạo', async () => {
+  const order = await start('b');
+  const first = ok(await holdVip(1));
+  const migration = await readFile(path.join(repositoryRoot, 'migrations/001_seat_held_price.sql'), 'utf8');
+  // Reproduce the previous schema in this suite's disposable database only.
+  assert.equal((await query('SELECT current_database() AS db'))[0].db, databaseName);
+  await query('ALTER TABLE seats DROP COLUMN held_price');
+  await pool.query(migration);
+  ok(await setVipPrice(90000));
+  await pool.query(migration);
+  assert.deepEqual(await query('SELECT id,held_price FROM seats WHERE held_price IS NOT NULL'),
+    [{ id: first.seatIds[0], held_price: '25000' }]);
+  assert.equal(ok(await checkout(first.seatIds)).totalAmount, 25000);
+  assert.equal(ok(await checkout(undefined, 'b')).orderCode, order.orderCode);
+  assert.equal((await row(order.orderCode)).total_amount, '24000');
 });
 
 const sourceDigest = async (directory, hash) => {

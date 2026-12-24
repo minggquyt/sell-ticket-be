@@ -357,10 +357,10 @@ apiCase('ADM-021', 'Create SEAT: rows × ceil, giá 0 fallback', '200; 12 ghế 
   assert.deepEqual(event.thumbnails, []);
 });
 apiCase('ADM-022', 'Create SEAT seatsPerRow rõ ràng không chặn totalSeats', '200; 2×3 = 6 ghế dù totalSeats=1', async ({ request }) => {
-  const event = await createEvent(request, eventBody({ seatConfig: { totalSeats: 1, rowsCount: 2, seatsPerRow: 3, price: 123.5 } }));
+  const event = await createEvent(request, eventBody({ seatConfig: { totalSeats: 1, rowsCount: 2, seatsPerRow: 3, price: 125000 } }));
   const rows = await seats(event.id);
   assert.equal(rows.length, 6);
-  assert.ok(rows.every((row) => row.price === '123.5'));
+  assert.ok(rows.every((row) => row.price === '125000'));
 });
 apiCase('ADM-023', 'Create ZONE uppercase và numbering', '200; đúng số lượng zone, giá 0 fallback', async ({ request }) => {
   const event = await createEvent(request, eventBody({ event_type: 'ZONE_BASED', seatConfig: undefined, zoneConfigs: [{ zoneName: 'vip', count: 2, price: 500000 }, { zoneName: 'regular', count: 1, price: 0 }] }));
@@ -427,42 +427,52 @@ apiCase('ADM-030', 'Update inventory chưa held/sold tạo lại ID và giữ me
   assert.equal(rows.length, 2);
   assert.ok(rows.every((row) => row.price === '300000' && !old.some((prev) => prev.id === row.id)));
 });
-apiCase('ADM-031', 'Update chỉ metadata khi toàn ghế AVAILABLE', '200; ghế bị xóa theo contract, metadata thiếu giữ nguyên', async ({ request }) => {
-  const event = await createEvent(request);
+apiCase('ADM-031', 'Update chỉ metadata khi toàn ghế AVAILABLE', '200; giữ nguyên 84 ghế, ID, giá và metadata thiếu', async ({ request }) => {
+  const event = await createEvent(request, eventBody({ seatConfig: { totalSeats: 84, rowsCount: 7, price: 80000 } }));
+  const old = await seats(event.id);
+  assert.equal(old.length, 84);
   const updated = ok(await request(`/events/${event.id}`, { method: 'PUT', ...json({ title: 'Metadata only', description: null, thumbnails: null, highlights: null }) }));
   assert.equal(updated.location, event.location);
   assert.equal(updated.description, null);
   assert.equal(updated.thumbnails, null);
   assert.equal(updated.highlights, null);
-  assert.deepEqual(await seats(event.id), []);
+  assert.deepEqual(await seats(event.id), old);
 });
-apiCase('ADM-032', 'Update held/sold chỉ đổi giá AVAILABLE', '200; giữ IDs, status và giá ghế held/sold', async ({ request }) => {
+apiCase('ADM-032', 'Đổi giá khi có vé đang giữ, chờ thanh toán và đã bán', '400 nếu đổi sơ đồ, 200 nếu giữ sơ đồ, giá giữ và SOLD bất biến', async ({ request }) => {
   const event = await createEvent(request);
   const old = await seats(event.id);
   for (const [i, status] of ['RESERVED','PAYMENT_PROCESSING','SOLD'].entries()) await pool.query('UPDATE seats SET status=$2 WHERE id=$1', [old[i].id, status]);
-  ok(await request(`/events/${event.id}`, { method: 'PUT', ...json({ event_type: 'SEAT_BASED', seatConfig: { totalSeats: 100, price: 800000 } }) }));
+  await pool.query('UPDATE seats SET held_price=price WHERE id=$1', [old[0].id]);
+  const update = (body) => request(`/events/${event.id}`, { method: 'PUT', ...json(body) });
+  errorCode(await update({ title: 'Unsafe', seatConfig: { totalSeats: 100, price: 800000 } }), 400, 'ADMIN_REQUEST_INVALID');
+  errorCode(await update({ event_type: 'ZONE_BASED', zoneConfigs: [{ zoneName: 'VIP', count: 4, price: 1 }] }), 400, 'ADMIN_REQUEST_INVALID');
+  const result = ok(await update({ seatConfig: { totalSeats: 4, rowsCount: 2, price: 800000 } }));
+  assert.equal(result.title, event.title);
   const rows = await seats(event.id);
   assert.deepEqual(rows.map((row) => row.id), old.map((row) => row.id));
-  assert.ok(rows.slice(0, 3).every((row) => row.price === '500000'));
-  assert.equal(rows[3].price, '800000');
+  assert.deepEqual(rows.map((s) => s.status), ['RESERVED', 'PAYMENT_PROCESSING', 'SOLD', 'AVAILABLE']);
+  assert.deepEqual(rows.map((s) => s.price), ['800000', '800000', '500000', '800000']);
+  assert.deepEqual(rows.map((s) => s.held_price), ['500000', null, null, null]);
 });
-apiCase('ADM-033', 'Update SEAT held price 0 bỏ qua, metadata-only giữ inventory', '200; không thay giá hoặc ID', async ({ request }) => {
+apiCase('ADM-033', 'Cập nhật metadata rồi gửi giá ghế bằng 0', '200 cho metadata, 400 cho giá 0, giữ nguyên ghế', async ({ request }) => {
   const event = await createEvent(request);
   await pool.query("UPDATE seats SET status='SOLD' WHERE id=(SELECT id FROM seats WHERE event_id=$1 LIMIT 1)", [event.id]);
   const old = await seats(event.id);
   ok(await request(`/events/${event.id}`, { method: 'PUT', ...json({ title: 'Held metadata' }) }));
-  ok(await request(`/events/${event.id}`, { method: 'PUT', ...json({ event_type: 'SEAT_BASED', seatConfig: { price: 0 } }) }));
+  errorCode(await request(`/events/${event.id}`, { method: 'PUT', ...json({ event_type: 'SEAT_BASED', seatConfig: { price: 0 } }) }), 400, 'ADMIN_REQUEST_INVALID');
   assert.deepEqual(await seats(event.id), old);
 });
-apiCase('ADM-034', 'Update ZONE held: giá 0 được cập nhật cho AVAILABLE', '200; case insensitive zone và giữ inventory', async ({ request }) => {
+apiCase('ADM-034', 'Giảm giá VIP khi có vé đang giữ', '400 cho giá 0, 200 cho giá hợp lệ, giữ phiên VIP và giá khu khác', async ({ request }) => {
   const event = await createEvent(request, eventBody({ event_type: 'ZONE_BASED', zoneConfigs: [{ zoneName: 'VIP', count: 2, price: 500000 }, { zoneName: 'REGULAR', count: 1, price: 300000 }] }));
-  await pool.query("UPDATE seats SET status='RESERVED' WHERE event_id=$1 AND seat_number='VIP-01'", [event.id]);
+  await pool.query("UPDATE seats SET status='RESERVED', held_price=price WHERE event_id=$1 AND seat_number='VIP-01'", [event.id]);
   const old = await seats(event.id);
-  ok(await request(`/events/${event.id}`, { method: 'PUT', ...json({ event_type: 'ZONE_BASED', zoneConfigs: [{ zoneName: 'vip', price: 0 }] }) }));
+  const update = (price) => request(`/events/${event.id}`, { method: 'PUT', ...json({ zoneConfigs: [{ zoneName: 'vip', price }] }) });
+  errorCode(await update(0), 400, 'ADMIN_REQUEST_INVALID');
+  ok(await update(450000));
   const rows = await seats(event.id);
   assert.deepEqual(rows.map((row) => row.id), old.map((row) => row.id));
-  assert.equal(rows.find((row) => row.seat_number === 'VIP-02').price, '0');
-  assert.equal(rows.find((row) => row.seat_number === 'VIP-01').price, '500000');
+  assert.deepEqual(rows.filter((s) => s.zone_name === 'VIP').map((s) => s.price), ['450000', '450000']);
+  assert.equal(rows.find((row) => row.seat_number === 'VIP-01').held_price, '500000');
   assert.equal(rows.find((row) => row.zone_name === 'REGULAR').price, '300000');
 });
 apiCase('ADM-035', 'Update invalid UUID, missing event và bad input', '400; metadata/config validation', async ({ request }) => {
@@ -492,8 +502,7 @@ apiCase('ADM-037', 'Update lỗi khi tạo inventory mới rollback cả xóa gh
   assert.deepEqual(await seats(event.id), old);
 });
 apiCase('ADM-038', 'Delete event không có liên kết', '200 data null; event biến mất', async ({ request }) => {
-  const event = await createEvent(request);
-  ok(await request(`/events/${event.id}`, { method: 'PUT', ...json({ title: 'Clear inventory' }) }));
+  const event = (await pool.query("INSERT INTO events(title,start_time) VALUES ('Empty',now()) RETURNING id")).rows[0];
   assert.equal(ok(await request(`/events/${event.id}`, { method: 'DELETE' })), null);
   assert.equal((await pool.query('SELECT id FROM events WHERE id=$1', [event.id])).rowCount, 0);
 });
@@ -570,14 +579,19 @@ apiCase('ADM-047', 'Create metadata null và update JSON array', '200; null đư
   assert.deepEqual(updated.highlights, ['a','b']);
   assert.deepEqual(updated.rules, [{ age: 18 }]);
 });
-apiCase('ADM-048', 'Update ghế AVAILABLE từng bán có order_items bị FK chặn', '400; rollback metadata và ghế lịch sử', async ({ request }) => {
+apiCase('ADM-048', 'Ghế đã nhả có order_items lịch sử', 'Đổi giá và tiêu đề giữ ID và giá đơn, đổi sơ đồ bị FK chặn', async ({ request }) => {
   const order = await makeOrder('REFUNDED', true);
   const eventId = (await pool.query('SELECT s.event_id FROM seats s JOIN order_items oi ON s.id=oi.seat_id WHERE oi.order_code=$1 LIMIT 1', [order.order_code])).rows[0].event_id;
   await pool.query("UPDATE seats SET status='AVAILABLE' WHERE event_id=$1", [eventId]);
   const old = await seats(eventId);
-  errorCode(await request(`/events/${eventId}`, { method: 'PUT', ...json({ title: 'Must rollback' }) }), 400, 'ADMIN_REQUEST_INVALID');
-  assert.deepEqual(await seats(eventId), old);
-  assert.equal((await pool.query('SELECT title FROM events WHERE id=$1', [eventId])).rows[0].title, 'Order concert');
+  const update = (body) => request(`/events/${eventId}`, { method: 'PUT', ...json(body) });
+  ok(await update({ title: 'Renamed' }));
+  ok(await update({ seatConfig: { totalSeats: 2, price: 350000 } }));
+  errorCode(await update({ title: 'Must rollback', seatConfig: { totalSeats: 3, price: 900000 } }), 400, 'ADMIN_REQUEST_INVALID');
+  assert.deepEqual(await seats(eventId), old.map((s) => ({ ...s, price: '350000' })));
+  assert.equal((await pool.query('SELECT title FROM events WHERE id=$1', [eventId])).rows[0].title, 'Renamed');
+  const items = await pool.query('SELECT price FROM order_items WHERE order_code=$1', [order.order_code]);
+  assert.deepEqual(items.rows.map((item) => item.price), ['200000', '200000']);
 });
 apiCase('ADM-049', 'Lỗi DB ở refund-bank-error không lộ chi tiết nội bộ', '500 INTERNAL_SERVER_ERROR', async ({ request }) => {
   const order = await makeOrder();
@@ -598,6 +612,35 @@ apiCase('ADM-051', 'Decimal gần MAX_SAFE_INTEGER không bị làm tròn trong 
   const order = await makeOrder('SUCCESS', true, '9007199254740990.25');
   const ticket = ok(await request('/tickets')).find((row) => String(row.orderCode) === order.order_code);
   assert.equal(ticket.price, '9007199254740990.25');
+});
+
+apiCase('ADM-052', 'Giá VND lẻ, khu trùng và sơ đồ thiếu', '400 khi tạo hoặc sửa, giữ nguyên giá và sơ đồ', async ({ request }) => {
+  const event = await createEvent(request);
+  const old = await seats(event.id);
+  for (const config of [
+    { seatConfig: { totalSeats: 2, price: 100.5 } },
+    { event_type: 'ZONE_BASED', zoneConfigs: [{ zoneName: 'VIP', count: 1, price: 1.1 }] },
+    { event_type: 'ZONE_BASED', zoneConfigs: ['vip', ' VIP '].map((zoneName) => ({ zoneName, count: 1, price: 100 })) },
+  ]) {
+    errorCode(await request('/events', { method: 'POST', ...json(eventBody(config)) }), 400, 'VALIDATION_ERROR');
+    errorCode(await request(`/events/${event.id}`, { method: 'PUT', ...json(config) }), 400, 'VALIDATION_ERROR');
+  }
+  for (const config of [{ event_type: 'ZONE_BASED' }, { zoneConfigs: [{ zoneName: 'VIP', price: 100 }] },
+    { event_type: 'ZONE_BASED', zoneConfigs: [{ zoneName: 'VIP', price: 100 }] }]) {
+    errorCode(await request(`/events/${event.id}`, { method: 'PUT', ...json(config) }), 400, 'ADMIN_REQUEST_INVALID');
+  }
+  assert.deepEqual(await seats(event.id), old);
+});
+
+apiCase('ADM-053', 'Gửi lại cấu hình khu khi tất cả vé còn trống', 'Giữ ID khi đổi thứ tự khu hoặc chỉ đổi một giá', async ({ request }) => {
+  const zones = [{ zoneName: 'VIP', count: 2, price: 100000 }, { zoneName: 'BOX', count: 1, price: 70000 }];
+  const event = await createEvent(request, eventBody({ event_type: 'ZONE_BASED', zoneConfigs: zones }));
+  const old = await seats(event.id);
+  const update = (zoneConfigs) => request(`/events/${event.id}`, { method: 'PUT', ...json({ zoneConfigs }) });
+  ok(await update([zones[1], { ...zones[0], price: 120000 }]));
+  ok(await update([{ zoneName: 'box', price: 65000 }]));
+  errorCode(await update([{ zoneName: 'unknown', price: 1 }]), 400, 'ADMIN_REQUEST_INVALID');
+  assert.deepEqual(await seats(event.id), old.map((s) => ({ ...s, price: s.zone_name === 'VIP' ? '120000' : '65000' })));
 });
 
 const sourceDigest = async (directory, hash) => {
@@ -640,7 +683,7 @@ after(async () => {
     `- File chạy: [api.test.js](api.test.js). Report được ghi lại sau mỗi lần chạy.\n\n` +
     `## Phạm vi và cách tính\n\n` +
     `Mỗi dòng là một test API độc lập, gửi HTTP thật qua Express → middleware → controller → DTO → service → repository → PostgreSQL. Không mock service/repository/DB. Mỗi case gọi endpoint Admin qua HTTP thật, dùng token login và fixture SQL trong database riêng. Test phân quyền, hoàn tiền, inventory và rollback; bigint vượt MAX_SAFE_INTEGER giữ dạng string. Cột actual ghi HTTP quan sát được; PASS yêu cầu toàn bộ assertion của case đều qua, không chỉ đúng status.\n\n` +
-    `Suite tự tạo DB ngẫu nhiên riêng, nạp types.sql/schema.sql và xóa DB đó khi kết thúc. Không reset DB sell_ticket. Không tạo dữ liệu mẫu trong sell_ticket. Suite kiểm tra đủ 7 endpoint, JWT/quyền ADMIN hiện tại, so khớp ngân hàng, snapshot, xác nhận đồng thời, rollback và inventory. Không gọi dịch vụ chuyển khoản; confirm-refund chỉ ghi nhận admin đã hoàn tiền. Các lỗi DB được gây ra riêng trong DB test rồi khôi phục. Launcher Windows được cung cấp nhưng lần chạy này trên macOS.\n\n` +
+    `Suite tự tạo DB ngẫu nhiên riêng, nạp types.sql/schema.sql và xóa DB đó khi kết thúc. Không reset DB sell_ticket. Không tạo dữ liệu mẫu trong sell_ticket. Suite kiểm tra đủ 7 endpoint, JWT/quyền ADMIN hiện tại, so khớp ngân hàng, snapshot, xác nhận đồng thời, rollback và inventory. Không gọi dịch vụ chuyển khoản. Các lỗi DB được gây ra riêng trong DB test rồi khôi phục. Nền tảng chạy test là ${process.platform}.\n\n` +
     `## Test cases\n\n| ID | Kịch bản / dữ liệu | Kết quả mong đợi | Kết quả HTTP thực tế | Trạng thái |\n| --- | --- | --- | --- | --- |\n${table}\n\n` +
     `## Chạy lại\n\n` +
     `- macOS/Linux/Git Bash: chạy [run.sh](run.sh).\n` +

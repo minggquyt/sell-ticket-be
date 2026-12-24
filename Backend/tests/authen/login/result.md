@@ -2,9 +2,9 @@
 
 **31/31 PASS** · 0 FAIL · 0 NOT RUN.
 
-- Thời điểm: 2026-12-16 14:55:08 (Asia/Ho_Chi_Minh).
-- Runtime: v26.14.0; PostgreSQL local qua pg; setup: PASS; cleanup: PASS.
-- Commit nền: 775b3620243ad7504e69b9e48c8d4e7f3b48bf88; source SHA-256: da5a2ab05ff62c5d31007885b9ad6cbee4bca31bc6c56d423cffc30c7db996dc.
+- Thời điểm: 2026-12-24 22:55:12 (Asia/Ho_Chi_Minh).
+- Runtime: v24.20.0; PostgreSQL local qua pg; setup: PASS; cleanup: PASS.
+- Commit nền: a2a455023065f70da17fe9e04e40de3fea7fa422; source SHA-256: ffd8339ca059669c3e9bd8cc87069325ce09d9a593724ff0963bb644d47fec6b.
 - File chạy: [api.test.js](api.test.js). Report được ghi lại sau mỗi lần chạy.
 
 ## Phạm vi và cách tính

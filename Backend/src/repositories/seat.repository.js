@@ -11,7 +11,8 @@ const activeOrders = (client, userId) => client.query(
 );
 
 const heldSeats = (client, userId) => client.query(
-  `SELECT s.*, e.title AS event_title, e.event_type, statement_timestamp() AS server_time
+  `SELECT s.id, s.event_id, s.seat_number, s.zone_name, s.reserved_until, s.held_price AS price,
+          e.title AS event_title, e.event_type, statement_timestamp() AS server_time
    FROM public.seats s JOIN public.events e ON e.id = s.event_id
    WHERE s.reserved_by = $1 AND s.status = 'RESERVED' AND s.current_order_code IS NULL
      AND s.reserved_until + make_interval(secs => $2) > statement_timestamp()
@@ -36,11 +37,18 @@ const lockZone = (client, eventId, zone) => client.query(
   [eventId, zone.name, GRACE_SECONDS, zone.quantity],
 );
 
+const zonePrices = (client, eventId, name) => client.query(
+  `SELECT DISTINCT price FROM public.seats
+   WHERE event_id = $1 AND upper(zone_name) = upper($2) AND status <> 'SOLD'
+   LIMIT 2`, [eventId, name],
+);
+
+// An expired reservation can be reclaimed directly, without a cleanup pass.
 const reserve = (client, userId, ids) => client.query(
-  `UPDATE public.seats SET reserved_by = $1, status = 'RESERVED',
+  `UPDATE public.seats SET reserved_by = $1, status = 'RESERVED', held_price = price,
      reserved_until = statement_timestamp() + make_interval(secs => $3)
    WHERE id = ANY($2::uuid[]) AND current_order_code IS NULL
-   RETURNING id, seat_number, status, zone_name, price, reserved_until, statement_timestamp() AS server_time`,
+   RETURNING id, seat_number, status, zone_name, held_price AS price, reserved_until, statement_timestamp() AS server_time`,
   [userId, ids, HOLD_SECONDS],
 );
 
@@ -50,7 +58,7 @@ const release = (client, userId, ids) => client.query(
        AND current_order_code IS NULL AND (cardinality($2::uuid[]) = 0 OR id = ANY($2))
      ORDER BY id FOR UPDATE
    )
-   UPDATE public.seats SET status = 'AVAILABLE', reserved_by = NULL, reserved_until = NULL
+   UPDATE public.seats SET status = 'AVAILABLE', reserved_by = NULL, reserved_until = NULL, held_price = NULL
    WHERE id IN (SELECT id FROM target) RETURNING id, seat_number`, [userId, ids],
 );
 
@@ -60,8 +68,8 @@ const releaseExpired = () => pool.query(
        AND reserved_until + make_interval(secs => $1) <= statement_timestamp()
      ORDER BY id FOR UPDATE SKIP LOCKED
    )
-   UPDATE public.seats SET status = 'AVAILABLE', reserved_by = NULL, reserved_until = NULL
+   UPDATE public.seats SET status = 'AVAILABLE', reserved_by = NULL, reserved_until = NULL, held_price = NULL
    WHERE id IN (SELECT id FROM target)`, [GRACE_SECONDS],
 );
 
-module.exports = { lockUser, activeOrders, heldSeats, lockSeats, lockZone, reserve, release, releaseExpired };
+module.exports = { lockUser, activeOrders, heldSeats, lockSeats, lockZone, zonePrices, reserve, release, releaseExpired };
