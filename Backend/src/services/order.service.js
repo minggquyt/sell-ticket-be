@@ -5,7 +5,7 @@ const { timing, vnd, unavailable } = require('../utils/booking.util');
 const { frontendOrigin } = require('../config/payos');
 const orders = require('../repositories/order.repository');
 const payments = require('../repositories/payment.repository');
-const { lockSession } = require('./seat.service');
+const { lockSession, requireOpenSale } = require('./seat.service');
 const payment = require('./payment.service');
 const { createLink } = require('./payos.service');
 
@@ -31,8 +31,10 @@ const requireSameSeats = (expected, requested) => {
   }
 };
 
-const prepareOrder = async (client, userId, ids) => {
-  const { orderCode, held } = await lockSession(client, userId);
+const prepareOrder = async (client, userId, ids, paymentConfigured) => {
+  const { orderCode, held, event } = await lockSession(client, userId, { seatIds: ids });
+  if (!orderCode && event) await requireOpenSale(client, event.id);
+  if (!paymentConfigured) throw unavailable();
   let order;
   if (orderCode) {
     order = await find(userId, orderCode, client);
@@ -45,7 +47,8 @@ const prepareOrder = async (client, userId, ids) => {
     requireSameSeats(held.map((s) => s.id), ids);
     const total = held.reduce((sum, s) => sum + vnd(s.price), 0);
     if (!Number.isSafeInteger(total)) throw createHttpError(400, 'INVALID_PRICE', 'Giá vé phải là số nguyên VND hợp lệ.');
-    order = (await orders.create(client, userId, total)).rows[0];
+    order = (await orders.create(client, userId, total, event.id)).rows[0];
+    if (!order) throw createHttpError(409, 'SALE_CLOSED', 'Sự kiện đã đóng bán.');
     if ((await orders.addItems(client, order.order_code, ids)).rowCount !== ids.length
       || (await orders.startPayment(client, order, ids)).rowCount !== ids.length) {
       throw createHttpError(409, 'CHECKOUT_CONFLICT', 'Đã hết hạn giữ chỗ hoặc danh sách ghế thay đổi.');
@@ -60,8 +63,7 @@ const prepareOrder = async (client, userId, ids) => {
 
 const checkout = async (userId, ids, payos) => {
   const origin = frontendOrigin();
-  if (!payos || !origin) throw unavailable();
-  const { order, token } = await withTransaction((client) => prepareOrder(client, userId, ids));
+  const { order, token } = await withTransaction((client) => prepareOrder(client, userId, ids, Boolean(payos && origin)));
   if (!token) return order;
   return createLink(payos, order, token, origin);
 };

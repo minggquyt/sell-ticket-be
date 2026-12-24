@@ -26,9 +26,12 @@ Chạy `bash Backend/tests/events/run.sh` từ root hoặc run.cmd trong folder 
 
 [Booking API](docs/api/booking.md) gồm giữ ghế, mua theo khu, đơn hàng, QR và SSE.
 Backend chốt giá khi giữ vé thành công. Sau khi nhả, lần giữ mới dùng giá bán
-hiện tại. DB cũ cần [nâng cấp giá giữ](../Database/README.md#nâng-cấp-giá-giữ)
-trước khi chạy phiên bản này.
-Giữ vé 2 phút. Từ lúc tạo đơn, khách có 5 phút để thanh toán. Hệ thống dành
+hiện tại. DB cũ cần nâng cấp [giá giữ](../Database/README.md#nâng-cấp-giá-giữ) và
+[lịch bán](../Database/README.md#nâng-cấp-lịch-bán) trước khi chạy phiên bản này.
+
+Admin cần đặt `sale_end_time` khi tạo sự kiện. Vé được giữ tối đa 2 phút,
+đến trước giờ đóng bán. [Lịch bán](docs/api/booking.md#lịch-bán-vé) chỉ giới hạn
+việc giữ vé và tạo đơn mới. Từ lúc tạo đơn, khách có 5 phút để thanh toán. Hệ thống dành
 thêm 1 phút để xác minh giao dịch đúng hạn nếu chưa có kết quả.
 Xem [cấu hình payOS](docs/libraries/payos.md) trước khi triển khai. Có thể chạy
 `npm run test:api:booking` trong Backend mà không cần tài khoản payOS.

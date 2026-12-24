@@ -76,12 +76,19 @@ const validateEvent = (body, update = false) => {
     if (!['SEAT_BASED', 'ZONE_BASED'].includes(body.event_type)) invalid('event_type phải là SEAT_BASED hoặc ZONE_BASED.');
     metadata.event_type = body.event_type;
   } else if (!update) invalid('event_type là bắt buộc.');
-  if (body.start_time !== undefined) {
-    if (typeof body.start_time !== 'string' || !isISO8601(body.start_time, { strict: true, strictSeparator: true })
-      || !/T.*(Z|[+-]\d{2}:\d{2})$/.test(body.start_time) || !Number.isFinite(Date.parse(body.start_time))) {
-      invalid('start_time phải là ISO datetime có múi giờ.');
+  if (!update && body.sale_end_time === undefined) invalid('sale_end_time là bắt buộc khi tạo sự kiện.');
+  for (const field of ['start_time', 'sale_start_time', 'sale_end_time']) {
+    const value = body[field];
+    if (value === undefined) continue;
+    if (field === 'sale_start_time' && value === null) {
+      metadata[field] = null;
+      continue;
     }
-    metadata.start_time = body.start_time;
+    if (typeof value !== 'string' || !isISO8601(value, { strict: true, strictSeparator: true })
+      || !/T.*(Z|[+-]\d{2}:\d{2})$/.test(value) || !Number.isFinite(Date.parse(value))) {
+      invalid(`${field} phải là ISO datetime có múi giờ.`);
+    }
+    metadata[field] = value;
   }
   for (const field of ['category', 'city']) {
     if (body[field] !== undefined) metadata[field] = body[field] === null ? null : validateEventId(body[field]);

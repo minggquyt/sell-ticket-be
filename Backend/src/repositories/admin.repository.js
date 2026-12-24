@@ -1,4 +1,5 @@
 const { pool } = require('../config/database');
+const { saleStatus, activeHold } = require('./sale-window.sql');
 
 const listTickets = () => {
   return pool.query(
@@ -60,29 +61,55 @@ const markBankError = (orderCode, reason) => {
 
 const createEvent = (client, data) => {
   return client.query(
-    `INSERT INTO public.events (title, description, location, start_time, event_type, category, city,
-       time, min_price, max_price, image, banner, organizer, highlights, rules, thumbnails)
+    `INSERT INTO public.events AS e (title, description, location, start_time, event_type, category, city,
+       time, min_price, max_price, image, banner, organizer, highlights, rules, thumbnails, sale_start_time, sale_end_time)
      VALUES ($1,$2,$3,COALESCE($4::timestamptz,now()),$5,$6,$7,$8,$9::numeric,
-       $10::numeric,$11,$12,$13,$14::jsonb,$15::jsonb,$16::text[]) RETURNING *`,
+       $10::numeric,$11,$12,$13,$14::jsonb,$15::jsonb,$16::text[],$17,$18)
+     RETURNING e.*, ${saleStatus} AS sale_status`,
     [data.title, data.description, data.location, data.start_time, data.event_type, data.category, data.city,
       data.time, data.min_price, data.max_price, data.image, data.banner, data.organizer,
-      JSON.stringify(data.highlights), JSON.stringify(data.rules), data.thumbnails],
+      JSON.stringify(data.highlights), JSON.stringify(data.rules), data.thumbnails, data.sale_start_time, data.sale_end_time],
   );
 };
-const lockEvent = (client, eventId) => client.query('SELECT * FROM public.events WHERE id = $1 FOR UPDATE', [eventId]);
-const lockSeats = (client, eventId) => client.query(
-  'SELECT seat_number, zone_name, status FROM public.seats WHERE event_id = $1 ORDER BY id FOR UPDATE', [eventId],
+const lockEvent = (client, eventId) => client.query(
+  `SELECT e.*, ${saleStatus} AS sale_status FROM public.events e WHERE id = $1 FOR UPDATE`, [eventId],
+);
+const lockSeats = (client, eventId, holdsOnly) => client.query(
+  `SELECT seat_number, zone_name, status FROM public.seats WHERE event_id = $1
+   ${holdsOnly ? "AND status = 'RESERVED' AND current_order_code IS NULL" : ''}
+   ORDER BY id FOR UPDATE`, [eventId],
 );
 
 // Column names come exclusively from this allowlist, never directly from request keys.
 const updateEvent = (client, eventId, data) => {
   const columns = ['title', 'description', 'location', 'start_time', 'event_type', 'category', 'city', 'time',
-    'min_price', 'max_price', 'image', 'banner', 'organizer', 'highlights', 'rules', 'thumbnails']
+    'min_price', 'max_price', 'image', 'banner', 'organizer', 'highlights', 'rules', 'thumbnails',
+    'sale_start_time', 'sale_end_time']
     .filter((key) => data[key] !== undefined);
   const assignments = columns.map((key, index) => `${key} = $${index + 2}`);
   const values = columns.map((key) => ['highlights', 'rules'].includes(key) ? JSON.stringify(data[key]) : data[key]);
-  return client.query(`UPDATE public.events SET ${assignments.join(', ')} WHERE id = $1 RETURNING *`, [eventId, ...values]);
+  return client.query(
+    `UPDATE public.events AS e SET ${assignments.join(', ')} WHERE id = $1 RETURNING e.*, ${saleStatus} AS sale_status`,
+    [eventId, ...values],
+  );
 };
+
+// Retain only holds valid in both windows. Reopening must never revive a stale hold.
+const adjustHolds = (client, previous) => client.query(
+  `WITH deadlines AS (
+     SELECT s.id, CASE WHEN ${activeHold}
+       AND ($2::timestamptz IS NULL OR $2 <= statement_timestamp()) AND $3::timestamptz > statement_timestamp()
+       THEN LEAST(s.reserved_until, e.sale_end_time) END AS deadline
+     FROM public.seats s JOIN public.events e ON e.id = s.event_id
+     WHERE e.id = $1 AND s.status = 'RESERVED' AND s.current_order_code IS NULL
+   )
+   UPDATE public.seats s SET reserved_until = d.deadline,
+     status = CASE WHEN d.deadline IS NULL THEN 'AVAILABLE' ELSE s.status END,
+     reserved_by = CASE WHEN d.deadline IS NOT NULL THEN s.reserved_by END,
+     held_price = CASE WHEN d.deadline IS NOT NULL THEN s.held_price END
+   FROM deadlines d WHERE s.id = d.id AND (d.deadline IS NULL OR d.deadline < s.reserved_until)`,
+  [previous.id, previous.sale_start_time, previous.sale_end_time],
+);
 const insertSeats = (client, eventId, seats) => {
   return client.query(
     `INSERT INTO public.seats (event_id, seat_number, zone_name, price, status)
@@ -102,4 +129,4 @@ const updateZonePrice = (client, eventId, zoneName, price) => client.query(
 const deleteEvent = (eventId) => pool.query('DELETE FROM public.events WHERE id = $1 RETURNING id', [eventId]);
 
 module.exports = { listTickets, listRefunds, lockRefund, confirmRefund, markBankError, createEvent, lockEvent,
-  lockSeats, updateEvent, insertSeats, deleteSeats, updateSeatPrice, updateZonePrice, deleteEvent };
+  lockSeats, updateEvent, adjustHolds, insertSeats, deleteSeats, updateSeatPrice, updateZonePrice, deleteEvent };

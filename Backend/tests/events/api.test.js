@@ -195,7 +195,9 @@ apiCase('EVT-002', 'Danh sách với category/city JOIN', '200; tên thay UUID, 
   const event = data.find((row) => row.id === ids.seat);
   assert.equal(event.category, 'Âm nhạc');
   assert.equal(event.city, 'Hà Nội');
-  assert.deepEqual(Object.keys(event).sort(), ['id', 'title', 'description', 'location', 'start_time', 'event_type', 'created_at', 'thumbnails', 'category', 'city', 'time', 'min_price', 'max_price', 'image', 'banner', 'organizer', 'highlights', 'rules'].sort());
+  assert.deepEqual(Object.keys(event).sort(), ['id', 'title', 'description', 'location', 'start_time', 'event_type',
+    'sale_start_time', 'sale_end_time', 'sale_status', 'created_at', 'thumbnails', 'category', 'city', 'time',
+    'min_price', 'max_price', 'image', 'banner', 'organizer', 'highlights', 'rules'].sort());
 });
 
 apiCase('EVT-003', 'LEFT JOIN giữ event không có category/city', '200; category/city null, event vẫn xuất hiện', async ({ request }) => {
@@ -351,6 +353,32 @@ apiCase('EVT-026', 'GET details là public', '200; không cần token, không gh
   const beforeRows = (await pool.query(query)).rows;
   assert.equal(successData(await request(`/${ids.zone}/details?type=ZONE_BASED`, { headers: { Authorization: 'Bearer invalid' } })).length, 5);
   assert.deepEqual((await pool.query(query)).rows, beforeRows);
+});
+
+apiCase('EVT-027', 'Lịch bán công khai và sự kiện cũ', 'Đọc đủ 3 trạng thái, sự kiện thiếu hạn đóng vẫn xem được và đóng bán', async ({ request }) => {
+  await pool.query(`UPDATE events SET sale_start_time=now()+interval '1 hour',
+    sale_end_time=now()+interval '2 hours' WHERE id=$1`, [ids.seat]);
+  await pool.query("UPDATE events SET sale_end_time=now()-interval '1 second' WHERE id=$1", [ids.zone]);
+  await pool.query("UPDATE events SET sale_end_time=now()+interval '1 hour' WHERE id=$1", [ids.empty]);
+  const events = successData(await request());
+  assert.deepEqual(events.map((e) => e.sale_status), ['UPCOMING', 'CLOSED', 'ON_SALE', 'CLOSED']);
+  assert.ok(Date.parse(events[0].sale_start_time) < Date.parse(events[0].sale_end_time));
+  assert.equal(events[3].sale_start_time, null);
+  assert.equal(events[3].sale_end_time, null);
+  assert.deepEqual(successData(await request(`/${ids.seat}/details`)), seatRows.filter((s) => s.event_id === ids.seat));
+  assert.equal(successData(await request(`/${ids.zone}/details?type=ZONE_BASED`)).length, 5);
+});
+
+apiCase('EVT-028', 'Đúng thời điểm mở và đóng theo giờ PostgreSQL', 'Đúng giờ mở được bán, đúng giờ đóng và sau đó đã đóng', async ({ request }) => {
+  const { saleStatus } = require('../../src/repositories/sale-window.sql');
+  // Use the same DB instant on both sides of the comparisons, with no wall-clock sleeps.
+  const { rows } = await pool.query(`SELECT ${saleStatus} AS status FROM (
+    SELECT statement_timestamp() - n * interval '1 microsecond' AS sale_start_time,
+           statement_timestamp() + (2 - n) * interval '1 microsecond' AS sale_end_time, n
+    FROM generate_series(-1, 3) n
+  ) e ORDER BY n`);
+  assert.deepEqual(rows.map((r) => r.status), ['UPCOMING', 'ON_SALE', 'ON_SALE', 'CLOSED', 'CLOSED']);
+  assert.equal(successData(await request()).length, 4);
 });
 
 const sourceDigest = async (directory, hash) => {
