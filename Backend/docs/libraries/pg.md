@@ -48,3 +48,7 @@ Admin API dùng [admin.repository.js](../../src/repositories/admin.repository.js
 [transaction.util.js](../../src/utils/transaction.util.js) cho transaction tạo/cập nhật event
 và khóa order/user khi xác nhận hoàn tiền. Query luôn dùng tham số; dynamic UPDATE chỉ dùng
 allowlist cột metadata. Transaction rollback khi lỗi, client được release trong finally.
+
+[Giữ ghế](../../src/repositories/seat.repository.js) và [checkout](../../src/repositories/order.repository.js)
+khóa người mua trước khi đọc phiên. [Đối soát](../../src/repositories/payment.repository.js)
+khóa đơn trước khi khóa ghế. Gọi payOS sau khi trả client về pool.

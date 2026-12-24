@@ -20,8 +20,8 @@ Docker dev mount Backend/ vào /app và dùng /app làm working directory nên d
 có thể đọc file .env trên máy. Tuy nhiên biến đã có trong process không bị ghi đè
 vì code không bật override: true. NODE_ENV, PORT, DATABASE_URL, DATABASE_SSL đang
 được Compose đặt trực tiếp; JWT_SECRET/JWT_EXPIRES_IN cũng được Compose truyền
-từ nội suy biến hoặc giá trị development mặc định. Biến khác chưa có có thể lấy
-từ .env.
+từ nội suy biến hoặc giá trị development mặc định. Compose cũng truyền FRONTEND_ORIGIN
+và các biến PAYOS_* kể cả khi khóa để trống. Xem [cấu hình payOS](payos.md).
 
 Vì thế sửa NODE_ENV trong .env không chuyển được chế độ Docker. Đổi build.target,
 environment.NODE_ENV và mount dev theo [hướng dẫn infra](../../../infra/README.md).

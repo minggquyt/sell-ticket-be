@@ -239,6 +239,8 @@ apiCase('ADM-008', 'Tickets zone và bigint vượt giới hạn JS', '200; tick
 });
 apiCase('ADM-009', 'Refunds chỉ REFUND_PENDING và REFUNDED, pending trước', '200; history items, current bank, FINAL', async ({ request }) => {
   const pending = await makeOrder();
+  await pool.query("UPDATE orders SET payment_info = jsonb_build_object('confirmSeconds', 60) WHERE order_code = $1",
+    [pending.order_code]);
   const rows = ok(await request('/refunds'));
   assert.ok(rows.some((row) => String(row.orderCode) === pending.order_code && row.items.length === 0));
   assert.ok(rows.every((row) => ['REFUND_PENDING','REFUNDED'].includes(row.status)));
@@ -251,7 +253,8 @@ apiCase('ADM-009', 'Refunds chỉ REFUND_PENDING và REFUNDED, pending trước'
     assert.equal(row.refundBank.bankBin, bank.bankBin);
     assert.equal(row.customerName, 'CUSTOMER');
     assert.equal(typeof row.totalAmount, 'string');
-    assert.equal(new Date(row.confirmUntil) - new Date(row.expiresAt), 30000);
+    const windowMs = String(row.orderCode) === pending.order_code ? 60000 : 30000;
+    assert.equal(new Date(row.confirmUntil) - new Date(row.expiresAt), windowMs);
   }
   assert.ok(rows.some((row) => row.items.length === 2 && row.items[0].price === 200000));
 });

@@ -1,6 +1,7 @@
 const isUUID = require('validator/lib/isUUID');
 const isISO8601 = require('validator/lib/isISO8601');
 const { createHttpError } = require('../utils/http-error.util');
+const { confirmationDeadline } = require('../utils/booking.util');
 
 const invalid = (message) => {
   throw createHttpError(400, 'VALIDATION_ERROR', message);
@@ -156,7 +157,7 @@ const toRefund = (order) => {
     } : null,
     refundBankError: order.refund_bank_error || null, refundSnapshot: order.refund_snapshot || null,
     orderCode: toPublicNumber(order.order_code), totalAmount: order.total_amount, status: order.order_status,
-    expiresAt, confirmUntil: expiresAt ? new Date(new Date(expiresAt).getTime() + 30000).toISOString() : null,
+    expiresAt, confirmUntil: expiresAt ? confirmationDeadline(order.expires_at, order.confirm_seconds).toISOString() : null,
     phase: 'FINAL', checkoutUrl: null, createdAt: order.created_at,
     eventId: order.event_id || null, eventTitle: order.event_title, eventType: order.event_type,
     eventStartTime: order.event_start_time || null, location: order.location,
