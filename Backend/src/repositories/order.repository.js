@@ -9,10 +9,10 @@ const create = (client, userId, total) => client.query(
 );
 const addItems = (client, code, ids) => client.query(
   `INSERT INTO public.order_items(order_code, seat_id, price)
-   SELECT $1, id, price FROM public.seats WHERE id = ANY($2::uuid[])`, [code, ids],
+   SELECT $1, id, held_price FROM public.seats WHERE id = ANY($2::uuid[])`, [code, ids],
 );
 const startPayment = (client, order, ids) => client.query(
-  `UPDATE public.seats SET status = 'PAYMENT_PROCESSING', current_order_code = $1,
+  `UPDATE public.seats SET status = 'PAYMENT_PROCESSING', current_order_code = $1, held_price = NULL,
      reserved_until = $2::timestamptz + make_interval(secs => $3)
    WHERE id = ANY($4::uuid[]) AND reserved_by = $5 AND status = 'RESERVED' AND current_order_code IS NULL
      AND reserved_until + make_interval(secs => $6) > statement_timestamp()`,

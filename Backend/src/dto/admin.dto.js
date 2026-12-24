@@ -54,6 +54,11 @@ const nonnegativePrice = (value, field) => {
   return value;
 };
 
+const ticketPrice = (value, field) => {
+  if (!Number.isSafeInteger(value) || value < 0) invalid(`${field} phải là số nguyên VND không âm trong miền an toàn.`);
+  return value;
+};
+
 const validateEvent = (body, update = false) => {
   objectBody(body);
   const metadata = {};
@@ -101,10 +106,12 @@ const validateEvent = (body, update = false) => {
     for (const field of ['totalSeats', 'rowsCount', 'seatsPerRow']) {
       if (body.seatConfig[field] !== undefined) seatConfig[field] = positiveCount(body.seatConfig[field], `seatConfig.${field}`);
     }
-    if (body.seatConfig.price !== undefined) seatConfig.price = nonnegativePrice(body.seatConfig.price, 'seatConfig.price');
-    if (!update && (seatConfig.totalSeats === undefined || seatConfig.price === undefined)) invalid('seatConfig cần totalSeats và price.');
+    seatConfig.price = ticketPrice(body.seatConfig.price, 'seatConfig.price');
+    if ((!update || seatConfig.rowsCount || seatConfig.seatsPerRow) && !seatConfig.totalSeats) {
+      invalid('Cần totalSeats khi tạo hoặc thay đổi sơ đồ ghế.');
+    }
     const rows = seatConfig.rowsCount || 1;
-    if (rows * (seatConfig.seatsPerRow || Math.ceil((seatConfig.totalSeats || 12) / rows)) > 10000) {
+    if (seatConfig.totalSeats && rows * (seatConfig.seatsPerRow || Math.ceil(seatConfig.totalSeats / rows)) > 10000) {
       invalid('Tối đa 10000 ghế mỗi sự kiện.');
     }
   }
@@ -115,9 +122,13 @@ const validateEvent = (body, update = false) => {
       const zoneName = text(zone.zoneName, 100);
       if (!zoneName) invalid('zoneName không được trống.');
       const count = zone.count === undefined && update ? undefined : positiveCount(zone.count, 'zone.count');
-      return { zoneName, count, price: nonnegativePrice(zone.price, 'zone.price') };
+      return { zoneName, count, price: ticketPrice(zone.price, 'zone.price') };
     });
-    if (zoneConfigs.reduce((sum, zone) => sum + (zone.count || 10), 0) > 10000) invalid('Tối đa 10000 ghế mỗi sự kiện.');
+    if (new Set(zoneConfigs.map((zone) => zone.zoneName.toUpperCase())).size !== zoneConfigs.length) invalid('Trùng tên khu vực.');
+    if (zoneConfigs.some((zone) => zone.count) && zoneConfigs.some((zone) => !zone.count)) {
+      invalid('Cần gửi count cho tất cả khu khi thay đổi sơ đồ.');
+    }
+    if (zoneConfigs.reduce((sum, zone) => sum + (zone.count ?? 0), 0) > 10000) invalid('Tối đa 10000 ghế mỗi sự kiện.');
   }
   if (!update && metadata.event_type === 'SEAT_BASED' && !seatConfig) invalid('seatConfig là bắt buộc.');
   if (!update && metadata.event_type === 'ZONE_BASED' && !zoneConfigs) invalid('zoneConfigs là bắt buộc.');

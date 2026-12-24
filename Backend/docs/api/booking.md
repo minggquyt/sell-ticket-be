@@ -8,6 +8,22 @@ Một tài khoản có tối đa **một phiên đang giữ hoặc thanh toán**
 cùng sự kiện. Chỉ CUSTOMER được tạo phiên hoặc checkout. Đọc, nhả và hủy kiểm tra
 chủ sở hữu bằng ID từ JWT. Server bỏ qua `userId`, giá và URL do trình duyệt gửi.
 
+## Giá vé
+
+| Thời điểm | Giá áp dụng |
+| --- | --- |
+| Xem ghế hoặc khu | `seats.price` là giá hiện tại của vé chưa bán. [Admin](admin.md) có thể tăng hoặc giảm giá. |
+| Giữ thành công | Backend sao chép `price` vào `held_price` ngay khi giữ, kể cả xác nhận một phần hoặc nhận trực tiếp vé quá hạn. Đề nghị giữ một phần chưa chốt giá. |
+| Khôi phục phiên RESERVED | `seats[].price` và `totalAmount` lấy từ giá đã giữ. Admin đổi giá không làm thay đổi phiên. |
+| Tạo đơn | Ghi từng giá đã giữ vào `order_items.price`, ghi tổng vào `orders.total_amount` và xóa `held_price` trong cùng transaction. Mọi lần lấy lại QR, đối soát, xem lịch sử và hoàn tiền đều theo đơn đó. |
+| Nhả, hết hạn hoặc trả ghế sau thanh toán | Xóa giá giữ của vé được trả. Lần giữ tiếp theo lấy giá bán mới nhất. Nếu cổng chưa xác nhận kết quả, vé vẫn thuộc đơn đang xử lý. |
+
+Ví dụ A giữ một vé VIP giá 80.000 đồng, sau đó Admin tăng giá lên 100.000 đồng.
+A vẫn checkout với giá 80.000 đồng. Nếu A nhả vé hoặc hủy đơn thành công,
+B mua lại vé đó cùng một vé VIP khác với tổng tiền 200.000 đồng.
+
+DB đã có dữ liệu cần [nâng cấp giá giữ](../../../Database/README.md#nâng-cấp-giá-giữ).
+
 ## Thời hạn đặt vé
 
 Các môi trường dùng chung [cấu hình đặt vé](../../src/config/booking.js).
@@ -102,6 +118,11 @@ Chỉ nhận ZONE_BASED. Không lặp tên khu, số lượng nguyên dương, t
 Một khu thiếu vé thì toàn bộ yêu cầu thất bại. HTTP 200 trả `totalTickets`,
 `seatIds`, `seats`, `reserved_until` và `serverTime`.
 
+Nếu cùng tên khu có nhiều giá bán trên các vé chưa `SOLD`, API trả
+409 `ZONE_PRICE_REQUIRED` ngay cả khi mua một vé và không giữ dở khu khác.
+Admin cần kiểm tra và đồng bộ giá của khu. API chỉ nhận tên và số lượng,
+không cho người mua tự chọn giá. Giá lịch sử của vé `SOLD` không chặn đặt vé.
+
 ### GET /seats/my-active-session
 
 Không có phiên trả `data=null`. Nếu có, `data` chứa `step`, `eventId`,
@@ -124,8 +145,9 @@ có cả `seatIds`. Mảng trả về khi đó ghi mã đơn vừa hủy.
 ### POST /seats/start-checkout
 
 Gửi `{"seatIds":["770e8400-e29b-41d4-a716-446655440011"]}`. Nhả ghế dư trước
-khi checkout nếu muốn mua ít hơn. Mỗi vé chốt giá nguyên VND dương từ DB vào
-`order_items`. Mã đơn do sequence PostgreSQL cấp. Không yêu cầu đủ 9 chữ số.
+khi checkout nếu muốn mua ít hơn. Nếu thiếu giá giữ, giá không phải số nguyên
+VND dương hoặc tổng vượt miền số nguyên an toàn, API trả 400 `INVALID_PRICE`
+và không tạo đơn. Mã đơn do sequence PostgreSQL cấp. Không yêu cầu đủ 9 chữ số.
 
 Mẫu `data` trả về khi đã lưu QR, dùng giá trị giả cho các trường ngân hàng.
 
@@ -226,7 +248,7 @@ Thông báo hợp lệ được xử lý, thông báo trùng hoặc mã đơn kh
 | 400 webhook | INVALID_WEBHOOK, INVALID_SIGNATURE, INVALID_PAYMENT, LINK_MISMATCH |
 | 401, 403 | AUTH_REQUIRED, TOKEN_INVALID, TOKEN_EXPIRED, FORBIDDEN |
 | 404 | ORDER_NOT_FOUND cho cả mã không tồn tại và khác chủ |
-| 409 | HOLD_CONFLICT, SESSION_CONFLICT, CHECKOUT_CONFLICT, ORDER_CONFLICT, ORDER_CONFIRMING, CANNOT_CANCEL |
+| 409 | HOLD_CONFLICT, ZONE_PRICE_REQUIRED, SESSION_CONFLICT, CHECKOUT_CONFLICT, ORDER_CONFLICT, ORDER_CONFIRMING, CANNOT_CANCEL |
 | 429 | STREAM_LIMIT |
 | 503 | PAYMENT_UNAVAILABLE |
 

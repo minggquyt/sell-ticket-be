@@ -35,7 +35,9 @@ Chạy `npm run test:api:booking` trong Backend để thử toàn bộ bằng k�
 ## Cách xử lý giao dịch
 
 - [Order service](../../src/services/order.service.js) khóa người mua, kiểm cả phiên,
-  lưu đơn, giá vé và ghế trong một transaction. Quyền tạo link được giữ tối đa
+  ghi giá giữ của từng vé vào `order_items.price` và tổng vào `orders.total_amount`
+  trong một transaction. QR, đối soát và hoàn tiền dùng số tiền của đơn kể cả
+  khi giá bán đã thay đổi. Quyền tạo link được giữ tối đa
   20 giây trong `orders.payment_info`. Không giữ transaction trong khi chờ mạng.
 - [Khi tạo đơn](../../src/repositories/order.repository.js), PostgreSQL chốt
   `expires_at` bằng thời điểm ghi đơn làm tròn xuống giây cộng 300 giây.
@@ -73,8 +75,8 @@ Chạy `npm run test:api:booking` trong Backend để thử toàn bộ bằng k�
 ## Khi cần người kiểm tra
 
 Dùng truy vấn chỉ đọc sau để tìm đơn chênh tiền, có giao dịch bổ sung, quá hạn
-xác nhận hoặc gặp lỗi tra cứu lặp lại. Dữ liệu điều phối nằm trong JSONB hiện có,
-không cần nạp lại schema hay chạy migration.
+xác nhận hoặc gặp lỗi tra cứu lặp lại. Dữ liệu điều phối nằm trong JSONB hiện có.
+DB cũ cần [migration cho giá giữ](../../../Database/README.md#nâng-cấp-giá-giữ) trước khi chạy backend mới.
 
 ```sql
 SELECT order_code, status, total_amount, expires_at,

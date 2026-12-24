@@ -60,7 +60,7 @@ const finishSeats = (client, order, status) => client.query(
      SELECT id FROM public.seats WHERE current_order_code = $1 AND reserved_by = $2
        AND status = 'PAYMENT_PROCESSING' ORDER BY id FOR UPDATE
    )
-   UPDATE public.seats SET status = $3, reserved_until = NULL, reserved_by = NULL, current_order_code = NULL
+   UPDATE public.seats SET status = $3, reserved_until = NULL, reserved_by = NULL, current_order_code = NULL, held_price = NULL
    WHERE id IN (SELECT id FROM target) RETURNING id, seat_number`,
   [order.order_code, order.user_id, status],
 );

@@ -85,6 +85,7 @@ CREATE TABLE public.seats (
   event_id uuid NOT NULL,
   seat_number character varying NOT NULL,
   price numeric NOT NULL,
+  held_price numeric,
   status public.seat_status DEFAULT 'AVAILABLE'::seat_status,
   reserved_by uuid,
   reserved_until timestamp with time zone,

@@ -25,6 +25,9 @@ Chạy `bash Backend/tests/events/run.sh` từ root hoặc run.cmd trong folder 
 ## Đặt vé và thanh toán
 
 [Booking API](docs/api/booking.md) gồm giữ ghế, mua theo khu, đơn hàng, QR và SSE.
+Backend chốt giá khi giữ vé thành công. Sau khi nhả, lần giữ mới dùng giá bán
+hiện tại. DB cũ cần [nâng cấp giá giữ](../Database/README.md#nâng-cấp-giá-giữ)
+trước khi chạy phiên bản này.
 Giữ vé 2 phút. Từ lúc tạo đơn, khách có 5 phút để thanh toán. Hệ thống dành
 thêm 1 phút để xác minh giao dịch đúng hạn nếu chưa có kết quả.
 Xem [cấu hình payOS](docs/libraries/payos.md) trước khi triển khai. Có thể chạy
@@ -36,7 +39,7 @@ Dockerfile có stage `development` chạy nodemon và stage `production` dùng
 `npm ci --omit=dev`, chạy `node src/server.js`. Cả hai chạy với user `node`.
 Commit cả `package-lock.json` để team và Docker cài cùng phiên bản dependencies.
 
-Khi có đủ `Backend/`, `Database/` và `infra/`, chạy từ thư mục gốc dự án:
+Khi có đủ `Backend/`, `Database/`, `migrations/` và `infra/`, chạy từ thư mục gốc dự án
 
 ```sh
 docker compose -f infra/compose.yaml up -d --build

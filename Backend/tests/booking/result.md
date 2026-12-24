@@ -1,9 +1,9 @@
 # Kiểm thử đặt vé và thanh toán
 
-**47/47 PASS** · 0 FAIL · 0 NOT RUN
+**57/57 PASS** · 0 FAIL · 0 NOT RUN
 
-Chạy lúc 2026-12-24 22:04:26 (Asia/Ho_Chi_Minh) trên Node v24.20.0. PostgreSQL local, tạo DB PASS, dọn DB PASS.
-Commit nền 073310b2b9cd1b699b46b8409c4ac430de77845c. SHA-256 của src là b1e0010190c4d1df11fd1ddae4fd6c9af97efac8ff7e25a14b1bdd62487b4d74.
+Chạy lúc 2026-12-24 22:55:18 (Asia/Ho_Chi_Minh) trên Node v24.20.0. PostgreSQL local, tạo DB PASS, dọn DB PASS.
+Commit nền a2a455023065f70da17fe9e04e40de3fea7fa422. SHA-256 của src là ffd8339ca059669c3e9bd8cc87069325ce09d9a593724ff0963bb644d47fec6b.
 
 HTTP thật, JWT từ login, SQL thật trên database ngẫu nhiên. SDK ký và kiểm webhook bằng khóa test.
 Các lệnh gọi mạng tới payOS dùng dữ liệu giả. Mỗi dòng phải đạt cả kiểm tra HTTP lẫn các assertion trong test.
@@ -23,7 +23,7 @@ Các lệnh gọi mạng tới payOS dùng dữ liệu giả. Mỗi dòng phải
 | BUY-011 | Tách một phiên thành hai đơn | Từ chối cả hai tập con, đúng 1 đơn đủ 2 vé | 200, 400, 400, 200, 200, 200 | PASS |
 | BUY-012 | Nhả bớt rồi checkout | Giá DB và lịch sử bất biến | 200, 200, 200, 200, 200 | PASS |
 | BUY-013 | Hai checkout khi cổng đang xử lý | Một link, không giữ khóa qua mạng, gửi lại lấy cùng QR | 200, 503, 200, 200 | PASS |
-| BUY-014 | Giá tiền không nguyên hoặc vượt giới hạn | Không làm tròn hoặc tạo QR | 200, 400, 400, 400, 400, 400 | PASS |
+| BUY-014 | Giá tiền không nguyên hoặc vượt giới hạn | Không làm tròn hoặc tạo QR | 200, 400, 400, 400, 400, 400, 400 | PASS |
 | BUY-015 | SQL lỗi giữa lúc tạo đơn | 500 không lộ SQL, rollback đơn và ghế | 200, 500 | PASS |
 | BUY-016 | Không cấu hình payOS | Giữ chỗ được, không tạo đơn hoặc nhận webhook | 200, 503, 503, 200 | PASS |
 | BUY-017 | Tạo link timeout khi chưa có link | 503 kèm mã đơn, tra 404 rồi tạo lại cùng mã | 200, 503, 200 | PASS |
@@ -36,12 +36,12 @@ Các lệnh gọi mạng tới payOS dùng dữ liệu giả. Mỗi dòng phải
 | BUY-024 | Thừa tiền | Gắn cờ kiểm tra, không bán hoặc hoàn sai số tiền | 200, 200, 200, 200 | PASS |
 | BUY-025 | Lỗi SQL khi bán vé | Rollback hoàn toàn, retry webhook được | 200, 200, 500, 200 | PASS |
 | BUY-026 | CONFIRMING và hủy qua hai đường | Ẩn QR, 409, chưa nhả sau 45 giây chờ xác nhận | 200, 200, 409, 409, 200, 200, 200 | PASS |
-| BUY-027 | Hủy theo mã qua release và tiền về sau khi bán lại | Chờ hoàn, bảo toàn ghế của người mua mới | 200, 200, 200, 200, 200, 200, 200 | PASS |
+| BUY-027 | Hủy theo mã qua release và tiền về sau khi bán lại | Chờ hoàn, bảo toàn ghế của người mua mới | 200, 200, 200, 200, 200, 200, 200, 200, 200 | PASS |
 | BUY-028 | Hủy đồng thời qua hai đường | Chỉ chuyển CANCELLED một lần | 200, 200, 200, 409 | PASS |
 | BUY-029 | Timeout khi hủy và phát hiện đã trả | 503 không nhả, 409 nếu thanh toán thắng | 200, 200, 503, 409 | PASS |
 | BUY-030 | Webhook thắng trong lúc hủy bên payOS | Không đảo ngược SUCCESS | 200, 200, 200, 409 | PASS |
 | BUY-031 | Mất một ghế trước khi tiền vào | Không bán dở hoặc chạm giữ chỗ khác | 200, 200, 200 | PASS |
-| BUY-032 | Hai worker cùng xử lý đơn quá hạn | Một lookup và EXPIRED khi không có tiền | 200, 200 | PASS |
+| BUY-032 | Hai worker cùng xử lý đơn quá hạn | Một lookup và EXPIRED khi không có tiền | 200, 200, 200, 200, 200 | PASS |
 | BUY-033 | Mất webhook, cổng có tiền trước hạn | Đối soát cuối bán đúng ghế | 200, 200 | PASS |
 | BUY-034 | Ba lượt timeout, webhook đến sau | Giữ phiên, chặn giữ mới, cho xử lý lại | 200, 200, 200, 400, 200 | PASS |
 | BUY-035 | Tra cứu trả sai link hoặc thiếu chứng cứ | Không bán, không mở lại ghế | 200, 200 | PASS |
@@ -57,5 +57,15 @@ Các lệnh gọi mạng tới payOS dùng dữ liệu giả. Mỗi dòng phải
 | BUY-045 | Đồng hồ giữ ghế, QR và xác nhận | 120 giây, 300 giây từ tạo đơn, 60 giây sau hết hạn trên DB, API và payOS | 200, 200, 200, 200, 200 | PASS |
 | BUY-046 | Đơn trước khi đổi thời gian | Giữ hạn QR và 30 giây xác nhận cũ cho cả API và job | 200, 200, 200 | PASS |
 | BUY-047 | Đối soát trong phút xác nhận | Giữ ghế khi cổng báo đã đóng link, vẫn nhận tiền đúng hạn báo trễ | 200, 200, 200, 200, 200, 200 | PASS |
+| BUY-048 | VIP 80.000 tăng lên 100.000 rồi nhả vé | Khách mới mua lại cả hai vé đúng 200.000, không trộn giá | 200, 200, 200, 200, 200, 200, 200, 200 | PASS |
+| BUY-049 | Tất cả vé VIP đang giữ, tăng rồi giảm giá | Giữ giá đến khi hủy đơn, lần giữ kế tiếp lấy giá mới nhất | 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200 | PASS |
+| BUY-050 | Nhả một phần rồi hai khách checkout | Ghế còn giữ theo giá cũ, ghế nhả theo giá mới, lịch sử đúng khi bán | 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200, 200 | PASS |
+| BUY-051 | Đổi giá trước và sau khi xác nhận giữ một phần | Chỉ chốt giá khi xác nhận thành công | 200, 200, 200, 200, 200, 200, 200 | PASS |
+| BUY-052 | Giữ lại trước và sau job dọn ghế | Ghi đè giá phiên cũ khi nhận trực tiếp, job chỉ xóa giá đã hết hạn | 200, 200, 200, 200 | PASS |
+| BUY-053 | Giữ lại cả khu đã hết hạn trước job | Phiên mới nhận giá vừa giảm, phiên cũ không thể checkout hoặc nhả thay | 200, 200, 200, 400, 200, 200 | PASS |
+| BUY-054 | Tên khu có hai giá chưa bán | 409 kể cả mua một, không giữ dở khu khác, bỏ qua giá SOLD | 409, 409, 200, 200 | PASS |
+| BUY-055 | Đổi giá lúc cổng lỗi | Timeout vẫn giữ đúng đơn, FAILED mới trả ghế theo giá mới | 200, 200, 200, 503, 400, 200, 200, 200, 200 | PASS |
+| BUY-056 | Admin đổi giá đồng thời với giữ ghế và checkout | Không trộn giá, tổng giữ, QR và từng dòng đơn khớp nhau | 200, 200, 200, 200 | PASS |
+| BUY-057 | Nâng cấp DB có phiên cũ | Migration chốt giá RESERVED đúng một lần và bảo toàn đơn đã tạo | 200, 200, 200, 200, 200, 200 | PASS |
 
 Chạy lại bằng [run.cmd](run.cmd), [run.sh](run.sh) hoặc npm run test:api:booking trong Backend.

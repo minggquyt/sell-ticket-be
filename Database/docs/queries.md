@@ -109,12 +109,16 @@ LIMIT 20;
 Xem ghế theo sự kiện:
 
 ```sql
-SELECT e.title, s.seat_number, s.zone_name, s.price, s.status
+SELECT e.title, s.seat_number, s.zone_name, s.price, s.held_price, s.status
 FROM public.seats AS s
 JOIN public.events AS e ON e.id = s.event_id
 ORDER BY e.title, s.zone_name, s.seat_number
 LIMIT 50;
 ```
+
+`price` là giá hiện tại của vé chưa bán. `held_price` là giá của phiên
+`RESERVED`. Khi đã có đơn, xem `order_items.price` theo `order_code`.
+DB cũ xem [nâng cấp giá giữ](../README.md#nâng-cấp-giá-giữ) trước khi chạy truy vấn.
 
 Phân trang đơn giản: trang đầu `OFFSET 0`, trang sau `OFFSET 20`.
 

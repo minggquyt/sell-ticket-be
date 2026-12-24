@@ -31,6 +31,9 @@ const hold = (userId, input) => withTransaction(async (client) => {
       if (result.rowCount !== zone.quantity) {
         throw createHttpError(400, 'ZONE_UNAVAILABLE', 'Khu vực không hợp lệ hoặc không đủ vé.');
       }
+      if ((await seats.zonePrices(client, input.eventId, zone.name)).rowCount > 1) {
+        throw createHttpError(409, 'ZONE_PRICE_REQUIRED', 'Khu vực có nhiều mức giá. Vui lòng liên hệ ban tổ chức.');
+      }
       ids.push(...result.rows.map((s) => s.id));
     }
   } else {

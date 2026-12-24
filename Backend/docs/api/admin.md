@@ -247,7 +247,7 @@ Không có.
 | Field | Required | Validation/behavior |
 |---|---:|---|
 | `seatConfig.totalSeats` | ✅ | > 0; dùng để suy ra `seatsPerRow` nếu field này thiếu |
-| `seatConfig.price` | ✅ | DTO chấp nhận >= 0; service dùng default 200000 nếu giá là 0/falsy |
+| `seatConfig.price` | ✅ | Số nguyên VND không âm. Khi tạo ghế mới, 0 dùng giá mặc định 200000 |
 | `seatConfig.rowsCount` | ❌ | Default 1 |
 | `seatConfig.seatsPerRow` | ❌ | Default `ceil(totalSeats / rowsCount)` |
 
@@ -263,10 +263,10 @@ Không có.
 }
 ```
 
-Với `rowsCount` và `seatsPerRow` là số nguyên dương, số ghế thực tạo bằng `rowsCount × seatsPerRow`, không bị chặn ở `totalSeats`. Ví dụ `totalSeats=10`, `rowsCount=3`, không truyền `seatsPerRow` sẽ tạo 12 ghế. Implementation hiện tại kiểm tra số nguyên dương, tối đa 10000 cho từng số lượng và tổng inventory. Giá phải là number hữu hạn >= 0, không vượt Number.MAX_SAFE_INTEGER; không nhận numeric string.
+Với `rowsCount` và `seatsPerRow` là số nguyên dương, số ghế thực tạo bằng `rowsCount × seatsPerRow`, không bị chặn ở `totalSeats`. Ví dụ `totalSeats=10`, `rowsCount=3`, không truyền `seatsPerRow` sẽ tạo 12 ghế. Tối đa 10000 cho từng số lượng và tổng số ghế. Giá ghế và khu phải là số nguyên VND không âm trong miền an toàn của JavaScript. Giá lẻ và chuỗi số trả 400 `VALIDATION_ERROR`.
 
 ### ZONE_BASED config
-`zoneConfigs` là mảng bắt buộc, mỗi phần tử cần `zoneName`, `count > 0`, `price >= 0`. Service chuyển `zoneName` thành chữ hoa; `price=0` được thay bằng giá mặc định `200000`, giống SEAT_BASED. `count` phải là số nguyên dương; tổng inventory tối đa 10000. zoneName phải là chuỗi không trống, trim và cắt tối đa 100 ký tự.
+`zoneConfigs` là mảng bắt buộc, mỗi phần tử cần `zoneName`, `count > 0`, `price >= 0`. Khi tạo khu mới, `price=0` dùng giá mặc định `200000`. `count` phải là số nguyên dương, tổng số vé tối đa 10000. Tên khu được bỏ khoảng trắng hai đầu, cắt ở 100 ký tự và chuyển thành chữ hoa. Tên trống hoặc trùng sau chuẩn hóa trả 400.
 
 ```json
 {
@@ -330,13 +330,19 @@ PUT /api/admin/events/:eventId
 Không có.
 
 ### Request Body
-Body hỗ trợ các field event và config giống API tạo. DTO update kiểm tra các field được gửi: kiểu dữ liệu, UUID, ISO datetime, số lượng nguyên dương, giá không âm và giới hạn inventory. Body phải là object và có ít nhất một field hỗ trợ. Khác API tạo, update không bắt buộc gửi title/location/type hoặc totalSeats cho config chỉ đổi giá. Với các field metadata của event, repository chỉ update field khác `undefined`; field không gửi được giữ nguyên. Tuy nhiên inventory được xử lý riêng:
+Body cần ít nhất một trường được hỗ trợ. Các trường sự kiện không gửi giữ nguyên giá trị, kể cả `event_type`. Chỉ gửi cấu hình tương ứng với loại sự kiện.
 
-- Nếu chưa có ghế held/sold: service **luôn xóa toàn bộ ghế cũ**. Chỉ tạo lại khi body có `event_type=SEAT_BASED` cùng `seatConfig`, hoặc `event_type=ZONE_BASED` cùng mảng `zoneConfigs`. Body chỉ có `title`, hoặc thiếu `event_type`/config tương ứng, có thể trả `200` nhưng để event không còn ghế.
-- Để cập nhật metadata và giữ cấu hình inventory trong trường hợp trên, gửi kèm `event_type` và config đầy đủ. Ghế được tạo lại sẽ có ID mới. Khi tạo lại từ config update không có số lượng, SEAT dùng totalSeats mặc định 12 rồi suy ra seatsPerRow; ZONE dùng count mặc định 10 cho từng zone. Nên gửi đủ config để inventory đúng mong muốn.
-- Nếu đã có ghế held/sold: không tạo lại inventory; chỉ cập nhật giá ghế `AVAILABLE`. SEAT_BASED cần `event_type=SEAT_BASED` và `seatConfig.price` có giá trị truthy (giá 0 không cập nhật); ZONE_BASED cần `event_type=ZONE_BASED` và `zoneConfigs`, mỗi zone có `zoneName`, `price !== undefined` (giá 0 được cập nhật).
+| Mục đích | Body mẫu | Kết quả |
+| --- | --- | --- |
+| Đổi tên | `{"title":"Concert updated"}` | Giữ toàn bộ ghế, ID, giá và phiên |
+| Đổi giá tất cả ghế của SEAT_BASED | `{"seatConfig":{"price":100000}}` | Cập nhật tại chỗ, giữ mã ghế |
+| Đổi giá riêng khu VIP của ZONE_BASED | `{"zoneConfigs":[{"zoneName":"vip","price":100000}]}` | Giữ các khu khác. Tên khu phải tồn tại |
 
-Ví dụ body cập nhật SEAT_BASED kèm config:
+Giá cập nhật tại chỗ phải là số nguyên VND dương. Giá 0 trả 400 `ADMIN_REQUEST_INVALID` vì checkout yêu cầu giá dương. Admin sửa `seats.price` của vé `AVAILABLE`, `RESERVED` và `PAYMENT_PROCESSING`, giữ nguyên vé `SOLD`, giá của [phiên đang giữ](booking.md#giá-vé) và đơn cũ. Giá mới áp dụng ngay cho lần giữ tiếp theo. `min_price` và `max_price` là trường hiển thị riêng, gửi kèm nếu cần cập nhật.
+
+**Chỉ gửi số lượng khi gửi cả sơ đồ.** Với ghế, gửi `totalSeats` và `price`, kèm số hàng và số ghế mỗi hàng nếu cần bố trí cụ thể. Với khu, gửi đầy đủ mọi khu cùng `count` và `price` của từng khu. Bỏ một khu trong danh sách có số lượng có nghĩa là bỏ khu đó khỏi sơ đồ. Sơ đồ không đổi giữ nguyên ID, kể cả khi đảo thứ tự khu. Đổi loại sự kiện luôn cần sơ đồ đầy đủ.
+
+Ví dụ cập nhật sơ đồ SEAT_BASED
 
 ```json
 {
@@ -346,7 +352,7 @@ Ví dụ body cập nhật SEAT_BASED kèm config:
 }
 ```
 
-Các hành vi trên được giữ tương thích với hợp đồng gốc; endpoint chưa có chế độ chỉ cập nhật metadata mà luôn bảo toàn inventory.
+Khi thực sự thay sơ đồ, backend tạo ID mới. Nếu còn vé đang giữ, chờ thanh toán, đã bán hoặc từng gắn với `order_items`, backend trả 400 `ADMIN_REQUEST_INVALID` và hủy toàn bộ thay đổi.
 
 ### Response Success (200)
 ```json
@@ -414,7 +420,7 @@ UUID invalid, event không tồn tại hoặc lỗi ràng buộc FK/DB. Lỗi DB
 - start_time nếu gửi phải là ISO datetime hợp lệ có múi giờ (Z hoặc offset); không gửi lúc tạo dùng now. Timestamp response được serialize ISO.
 - category/city chỉ nhận UUID hợp lệ hoặc null. FK không tồn tại trả 400, transaction không để dữ liệu dở dang.
 - thumbnails nhận string[] hoặc null; highlights/rules nhận JSON kể cả array. Field không hỗ trợ bị bỏ qua.
-- Giá metadata/config nhận number hữu hạn >= 0 và <= MAX_SAFE_INTEGER, không nhận numeric string. Nullable min_price/max_price có thể gửi null; không gửi khi tạo mặc định 0.
+- Giá hiển thị `min_price` và `max_price` nhận số hữu hạn từ 0 đến MAX_SAFE_INTEGER hoặc null. Mặc định khi tạo là 0. Checkout chỉ sử dụng giá đã giữ.
 - Tạo/update thành công trả đủ EventResponseDTO; category/city ở response Admin là UUID. Public Events API JOIN tên category/city.
 - orderCode path là chuỗi số nguyên dương chính tắc trong miền PostgreSQL bigint (1..9223372036854775807), không ép qua Number trước khi query. Response giữ number cho mã an toàn, trả string nếu lớn hơn Number.MAX_SAFE_INTEGER. Client nên dùng String(orderCode) cho URL/so sánh ID.
 - totalAmount và refundSnapshot.amount là string để giữ chính xác tiền. Giá ticket/items là number khi round-trip giữ được các chữ số thập phân và trong miền an toàn; giá trị cần thêm độ chính xác trả string. Không gửi amount trong confirm: server lấy tiền từ order.
@@ -425,8 +431,8 @@ UUID invalid, event không tồn tại hoặc lỗi ràng buộc FK/DB. Lỗi DB
 
 - [Test API](../../tests/admin/api.test.js), [kết quả từng case](../../tests/admin/result.md).
 - Từ root: `bash Backend/tests/admin/run.sh`; Windows mở [run.cmd](../../tests/admin/run.cmd).
-- Từ Backend: `npm run test:api:admin`; `npm test` chạy cả 4 suite tuần tự.
-- Suite tạo DB riêng, gửi HTTP thật, kiểm tra auth, cả 7 endpoint, race hoàn tiền, rollback và inventory. Không ghi fixture vào DB sell_ticket, không chuyển tiền thật. Lần kiểm chứng trên macOS; launcher Windows chưa chạy trên Windows.
+- Chạy `npm run test:api:admin` trong Backend. Lệnh `npm test` chạy cả 5 bộ kiểm thử tuần tự.
+- Suite tạo DB riêng, gửi HTTP thật, kiểm tra auth, cả 7 endpoint, hoàn tiền đồng thời, rollback, sơ đồ và giá vé. Không ghi fixture vào DB sell_ticket, không chuyển tiền thật.
 - [Routes](../../src/routes/admin.routes.js), [middleware](../../src/middlewares/auth.middleware.js), [DTO](../../src/dto/admin.dto.js), [controller](../../src/controllers/admin.controller.js), [service](../../src/services/admin.service.js), [repository](../../src/repositories/admin.repository.js), [transaction](../../src/utils/transaction.util.js).
 
 **Last Updated:** 2026-12-16

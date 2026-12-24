@@ -96,7 +96,9 @@ Ghế — HTTP 200:
 
 Ghế sắp theo zone_name, seat_number rồi id (zone null nằm cuối). price là string;
 current_order_code là string bigint hoặc null, không chuyển thành Number để tránh
-mất chính xác. Các field reservation được đọc nguyên trạng từ DB.
+mất chính xác. Với vé chưa bán, `price` là giá đang bán. Giá riêng của phiên
+`held_price` không được công khai. Người đang giữ xem giá đã chốt qua
+[my-active-session](booking.md#get-seatsmy-active-session).
 
 Zone — HTTP 200:
 
@@ -120,7 +122,9 @@ Nhóm theo cặp zone_name và price. Cùng tên zone nhưng khác giá trả ha
 sắp theo zone_name rồi price, zone null nằm cuối. total_count đếm tất cả ghế trong
 nhóm, available_count chỉ đếm status AVAILABLE. Giá và cả hai count là string,
 kể cả available_count bằng "0". Các status RESERVED, PAYMENT_PROCESSING, SOLD và
-null không được tính là available.
+null không được tính là available. Một nhóm có thể chỉ gồm vé đã bán ở giá cũ.
+Nếu nhiều giá cùng tên vẫn tồn tại trên vé chưa bán, [reserve-zone](booking.md#post-seatsreserve-zone)
+trả 409 `ZONE_PRICE_REQUIRED` để tránh cấp vé sai giá.
 
 GET không tự giữ/nhả ghế hay đổi status theo reserved_until. Nếu UUID hợp lệ nhưng
 event không có, hoặc event chưa có ghế/zone, trả 200 với data [].
