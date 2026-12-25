@@ -31,6 +31,7 @@ sell-ticket/
 ├── Database/
 │   ├── types.sql
 │   ├── schema.sql
+│   ├── seed.sql          # Dữ liệu mẫu local, chạy thủ công
 │   └── docs/queries.md
 ├── migrations/
 │   ├── 001_seat_held_price.sql
@@ -96,6 +97,9 @@ Kết quả mong đợi:
 
 Endpoint này xác nhận HTTP server phản hồi. DB được kiểm tra lúc khởi động;
 `/health` hiện chưa truy vấn lại DB ở mỗi request.
+
+Để thử giao diện, xem [cách nạp sự kiện mẫu và đăng nhập admin](../Database/README.md#dữ-liệu-mẫu-cho-fe).
+Docker không tự chạy `seed.sql`. Có thể nạp vào DB local đang dùng mà không cần xóa volume.
 
 ## 4. Làm việc hằng ngày với nodemon
 

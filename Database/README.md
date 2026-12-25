@@ -4,6 +4,63 @@ Mới clone dự án: xem [hướng dẫn startup](../infra/README.md).
 Muốn viết SELECT/JOIN hoặc xem cấu trúc bảng qua terminal: xem
 [hướng dẫn psql và truy vấn DB](docs/queries.md).
 
+## Dữ liệu mẫu cho FE
+
+Seed tạo **10 sự kiện và 1 tài khoản admin**. Mỗi sự kiện có danh mục,
+thành phố và sơ đồ ghế hoặc khu vé để FE hiển thị bộ lọc và trang chi tiết.
+Seed không tạo khách hàng hay đơn hàng.
+
+Mở Docker Desktop và chạy lệnh từ **gốc repo backend** (nơi có `infra/` và
+`Database/`). [seed.sql](seed.sql) chỉ dành cho PostgreSQL local của Compose
+(`sell_ticket`, user `ticket_dev`). Không chạy trên staging hoặc production.
+
+### 1. Khởi động
+
+```sh
+docker compose -f infra/compose.yaml up -d --build
+docker compose -f infra/compose.yaml ps
+```
+
+Chờ `postgres` báo `healthy`. DB mới đã có schema. Với DB cũ, áp dụng các
+migration còn thiếu theo thứ tự [001](#nâng-cấp-giá-giữ) và [002](#nâng-cấp-lịch-bán)
+trước khi seed. Không cần xóa volume.
+
+### 2. Nạp dữ liệu
+
+Chọn **một** lệnh theo terminal. Trên Windows, dùng `cmd.exe` để chuyển nguyên
+file UTF-8 vào PostgreSQL, giữ đúng dấu tiếng Việt cả trên Windows PowerShell 5.1.
+
+**Windows PowerShell hoặc CMD**
+
+```powershell
+cmd.exe /c "docker compose -f infra/compose.yaml exec -T postgres psql -X -v ON_ERROR_STOP=1 -U ticket_dev -d sell_ticket < Database\seed.sql"
+```
+
+**Git Bash, macOS hoặc Linux**
+
+```bash
+docker compose -f infra/compose.yaml exec -T postgres psql -X -v ON_ERROR_STOP=1 -U ticket_dev -d sell_ticket < Database/seed.sql
+```
+
+Dòng cuối `COMMIT` là thành công. Seed chạy thủ công trong một transaction.
+Chạy lại sẽ bỏ qua sự kiện mẫu đã có, giữ nguyên lịch bán, ghế đang giữ,
+đơn hàng và mật khẩu. Nếu email mẫu đã thuộc tài khoản khác, PostgreSQL báo
+lỗi trùng email và hủy lần nạp đó.
+
+### 3. Kiểm tra trên FE
+
+Trỏ FE tới `http://127.0.0.1:3000/api` (đổi cổng nếu đã cấu hình `API_PORT`).
+Mở [danh sách sự kiện](http://127.0.0.1:3000/api/events). Ngay sau lần seed
+đầu, DB trống có 10 sự kiện với 400 vé, gồm 6 sự kiện đang bán, 2 sắp mở
+và 2 đã đóng. Lịch tính từ ngày nạp theo giờ Việt Nam. Ảnh dùng URL Unsplash,
+cần Internet để hiển thị.
+
+Đăng nhập trang quản trị bằng `admin@example.test`, mật khẩu `LocalDemo@123`.
+Admin có thể quản lý sự kiện. Để thử giữ vé, hãy [đăng ký tài khoản khách hàng](../Backend/docs/api/auth.md).
+
+- [Mùa gió hát](http://127.0.0.1:3000/api/events/de100000-0000-4000-8000-000000000001/details) có 5 hàng A–E, mỗi hàng 8 ghế trống.
+- [Sóng âm bên sông](http://127.0.0.1:3000/api/events/de100000-0000-4000-8000-000000000002/details?type=ZONE_BASED) có 10 vé VIP và 30 vé STANDARD.
+
 ## Schema ứng dụng
 
 Docker tự chạy `types.sql` trước, rồi `schema.sql` khi tạo volume PostgreSQL lần
@@ -127,7 +184,7 @@ Không để backend cũ phục vụ song song vì phiên bản cũ bỏ qua l�
 
 ## Phạm vi thư mục
 
-`Database/` chứa schema SQL, enum và tài liệu truy vấn. Compose chạy nhiều dịch vụ
+`Database/` chứa schema SQL, enum, dữ liệu mẫu local và tài liệu truy vấn. Compose chạy nhiều dịch vụ
 nằm ở `infra/compose.yaml`; hướng dẫn startup/dev/production và deploy nằm trong
 [infra/README.md](../infra/README.md).
 

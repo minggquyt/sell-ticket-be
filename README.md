@@ -22,8 +22,9 @@ curl --fail http://127.0.0.1:3000/health
 
 Đã clone rồi thì chạy các lệnh Docker từ thư mục gốc hiện có. Không cần cài Node.js
 hoặc PostgreSQL trên máy, không cần tạo `.env` cho cấu hình Docker local mặc định.
-Lần đầu Docker tạo 10 bảng và 4 enum; chưa có dữ liệu mẫu. Sửa file trong
-`Backend/src/` sẽ tự restart server.
+Lần đầu Docker tạo 10 bảng và 4 enum. Để thử giao diện, làm theo
+[hướng dẫn nạp dữ liệu mẫu và đăng nhập cho FE](Database/README.md#dữ-liệu-mẫu-cho-fe).
+Sửa file trong `Backend/src/` sẽ tự restart server.
 
 ## Tài liệu cho team
 
@@ -54,6 +55,7 @@ sell-ticket/
 ├── Database/
 │   ├── types.sql
 │   ├── schema.sql
+│   ├── seed.sql          # Dữ liệu mẫu local, chạy thủ công
 │   ├── README.md
 │   └── docs/queries.md    # psql và SELECT/JOIN
 ├── migrations/           # Nâng cấp DB có sẵn
